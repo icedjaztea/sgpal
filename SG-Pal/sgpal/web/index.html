@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#29334a"><title>SG Pal · Kopi Sunset</title>
 <link rel="preload" href="assets/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="style.css?v=room-props-1"><link rel="stylesheet" href="browser.css?v=room-props-1"><link rel="stylesheet" href="pixel.css?v=room-props-1"></head>
+<link rel="stylesheet" href="style.css?v=room-props-2"><link rel="stylesheet" href="browser.css?v=room-props-2"><link rel="stylesheet" href="pixel.css?v=room-props-2"></head>
 <body><main id="compact-shell">
 <header class="surround"><p class="eyebrow">SG PAL / KOPI SUNSET</p><h1>A little home.<br>A whole neighbourhood.</h1><p>Your Singapore companion · 320 × 240</p></header>
 <section class="device" aria-label="SG Pal handheld screen"><canvas width="320" height="240" id="screen" tabindex="0" aria-label="SG Pal screen"></canvas></section>
@@ -100,7 +100,7 @@
     for (const source of ['friends.js', 'accounts.js', 'browser.js', 'pal-animation.js', 'shop-art.js', 'care.js', 'app.js']) {
       await retry(() => new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = source + '?v=room-props-1';
+        script.src = source + '?v=room-props-2';
         script.onload = resolve;
         script.onerror = () => { script.remove(); reject(Error('Script unavailable')); };
         document.body.append(script);

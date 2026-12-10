@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 2,
+  "provider": "openai",
+  "kind": "image",
+  "requestedModel": "codex-image_gen",
+  "status": "done",
+  "artSource": "host_image",
+  "fingerprint": "f68e766d3c0393e4864eb1ceefcd5a3681a521190c61430d0e518b26e34708b0",
+  "estimate": {
+    "usd": 0.0,
+    "currency": "USD",
+    "pricesVersion": "none",
+    "items": [],
+    "basis": "adopted: the image was generated earlier in the user's own Codex thread; this tool made and counted no call"
+  },
+  "receipt": {
+    "startedAt": "2026-12-10T17:47:22.287Z",
+    "submittedAt": null,
+    "completedAt": "2026-12-10T17:47:22.287Z",
+    "wallMs": 0,
+    "providerMs": null,
+    "attempt": 1,
+    "purpose": "Coarse pixel redraw of all fourteen shop props",
+    "toolVersion": "cli_media/0.7.0",
+    "outcomeCode": "adopted"
+  },
+  "adoption": {
+    "method": "codex-thread-folder",
+    "threadId": "01a25f66-0161-7221-b332-ae082a05a78b",
+    "source": "CODEX_HOME/generated_images/01a25f66-0161-7221-b332-ae082a05a78b/exec-173446c6-0abd-4cc5-9636-8de4d0d57eea.png",
+    "sourceSha256": "484ad4719f8e0d28fc612a3f96b8c309f888c913e224cec289561fc95be9a098",
+    "sourceMtime": "2026-12-10T17:47:15Z"
+  },
+  "artifact": {
+    "path": "generated.png",
+    "sha256": "484ad4719f8e0d28fc612a3f96b8c309f888c913e224cec289561fc95be9a098",
+    "bytes": 925092,
+    "format": "PNG",
+    "size": [
+      1254,
+      1254
+    ]
+  }
+}
