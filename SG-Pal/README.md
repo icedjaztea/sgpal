@@ -436,3 +436,7 @@ Validation: care route tests cover retries, concurrent feeding, bounded meters, 
 ### Pal expressions and animation
 
 The Home renderer now uses the generated Merlion, Otter and Mynah masters with code-driven breathing/blinking, directional waddling, happy eyes and hearts when petted, chewing, playful bounces and a window-gazing lean. Play starts a local animation without changing rewards. Reduced-motion preferences suppress body motion. These are canvas poses and facial overlays, not generated video clips or articulated limb animation. Provenance is in `sgpal/web/assets/pals/provenance.json`.
+
+### Wider home view
+
+The responsive camera fits the entire room, with care controls beside the room on wide screens and below it on phones. Eight decoration slots preserve the original four placements and add the coffee table, TV corner, sofa corner and rug corner. The Pal wanders more often across a wider trapezoidal floor area; tapping furniture projects the destination onto the nearby walkable floor.

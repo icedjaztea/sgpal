@@ -16,14 +16,12 @@ async function act(action,mess_id){
  finally{busy=false;update();}
 }
 ui.querySelectorAll('button').forEach(b=>b.onclick=()=>act(b.dataset.care));
-function bounds(){
- if(hooks?.compact)return {left:65,right:240,bottom:130};
- const r=document.getElementById('room-art').getBoundingClientRect(),scale=320/r.width;
- return {left:Math.max(65,-r.left*scale+4),right:Math.min(240,(innerWidth-r.left)*scale-60),bottom:Math.max(103,Math.min(130,24+(ui.getBoundingClientRect().top-r.top)*scale-56))};
-}
-function walk(px,py){reaction=0;const b=bounds();tx=Math.max(b.left,Math.min(b.right,px-28));ty=Math.max(101,Math.min(b.bottom,py-48));mode='Coming over!';next=performance.now()+12000;mood.textContent=mode;}
+function bounds(){return {left:30,right:250,bottom:136}}
+// A wider floor near the front, narrowing toward the sofa and TV.
+function floorPoint(px,py){const y=Math.max(103,Math.min(136,py)),depth=y-103;return {x:Math.max(96-depth*2,Math.min(198+depth*1.55,px)),y}}
+function walk(px,py){reaction=0;const point=floorPoint(px-28,py-50);tx=point.x;ty=point.y;mode='Coming over!';next=performance.now()+Math.hypot(tx-x,ty-y)/28*1000+4000;mood.textContent=mode;}
 function tap(px,py){if(!active)return;const mess=care.messes.find(m=>Math.abs(px-m.x)<13&&Math.abs(py-m.y)<12);if(mess){act('clean',mess.id);return}if(px>=x&&px<=x+56&&py>=y&&py<=y+56){act('pet');return}walk(px,py);}
-document.querySelector('.room-stage').addEventListener('click',e=>{if(!active)return;const r=document.getElementById('room-art').getBoundingClientRect();tap((e.clientX-r.left)*320/r.width,24+(e.clientY-r.top)*320/r.width)});
+document.querySelector('.room-stage').addEventListener('click',e=>{if(!active)return;const r=document.getElementById('room-art').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;tap((e.clientX-r.left)*320/r.width,24+(e.clientY-r.top)*320/r.width)});
 function pixel(ctx,pattern,px,py,color,scale=1){ctx.fillStyle=color;pattern.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')ctx.fillRect(Math.round(px+i*scale),Math.round(py+j*scale),scale,scale)}))}
 window.SGPalCare={sync(options){hooks=options;active=options.active;ui.hidden=!active||options.compact;
  if(owner!==options.owner){owner=options.owner;loaded=false;pending=null;care={affection:40,fullness:40,messes:[]};x=tx=147;y=ty=112;const identity=owner;options.api('care').then(v=>{if(owner===identity){care=v;loaded=true;update()}}).catch(()=>{if(owner===identity){loaded=true;update();mood.textContent='Care unavailable. Tap an action to retry.'}})}
@@ -43,8 +41,8 @@ window.SGPalCare={sync(options){hooks=options;active=options.active;ui.hidden=!a
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.08,(now-last)/1000);if(now-last<60)return;last=now;
  if(!active||document.hidden)return;
  const boundsNow=bounds();tx=Math.max(boundsNow.left,Math.min(boundsNow.right,tx));x=Math.max(boundsNow.left,Math.min(boundsNow.right,x));ty=Math.min(boundsNow.bottom,ty);y=Math.min(boundsNow.bottom,y);
- if(now>next&&!reduced.matches){const choice=Math.floor(Math.random()*3);mode=['Taking a little stroll','Playing with a ball','Watching the world outside'][choice];tx=choice===2?195:95+Math.random()*110;ty=choice===2?101:107+Math.random()*18;tx=Math.max(boundsNow.left,Math.min(boundsNow.right,tx));ty=Math.min(boundsNow.bottom,ty);next=now+9000+Math.random()*7000;mood.textContent=mode;}
- const d=Math.hypot(tx-x,ty-y),step=24*dt;if(d>0){x+=((tx-x)/d)*Math.min(step,d);y+=((ty-y)/d)*Math.min(step,d)}
+ if(now>next&&!reduced.matches){const choice=Math.random()<.65?0:Math.random()<.5?1:2;mode=['Taking a little stroll','Playing with a ball','Watching the world outside'][choice];const point=choice===2?floorPoint(198,103):floorPoint(30+Math.random()*220,105+Math.random()*31);tx=point.x;ty=point.y;next=now+Math.hypot(tx-x,ty-y)/28*1000+3500+Math.random()*3000;mood.textContent=mode;}
+ const d=Math.hypot(tx-x,ty-y),step=28*dt;if(d>0){x+=((tx-x)/d)*Math.min(step,d);y+=((ty-y)/d)*Math.min(step,d)}
  if(now>tick&&!pending){tick=now+15000;act('tick')}
  hooks.paint();
 }

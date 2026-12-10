@@ -4,6 +4,10 @@ SLOTS = [
     {'id': 'door', 'title': 'Door', 'x': 20, 'y': 84},
     {'id': 'shelf', 'title': 'Shelf', 'x': 18, 'y': 106},
     {'id': 'nook', 'title': 'Cosy nook', 'x': 76, 'y': 119},
+    {'id': 'coffee_table', 'title': 'Coffee table', 'x': 42, 'y': 124},
+    {'id': 'tv_corner', 'title': 'TV corner', 'x': 280, 'y': 116},
+    {'id': 'sofa_corner', 'title': 'Sofa corner', 'x': 124, 'y': 100},
+    {'id': 'rug_corner', 'title': 'Rug corner', 'x': 226, 'y': 155},
 ]
 ITEMS = [
     {'id': 'window_plant', 'title': 'Window plant', 'price': 8, 'art': 'plant', 'category': 'Greenery',
@@ -23,5 +27,9 @@ ITEMS = [
     {'id': 'little_lantern', 'title': 'Little lantern', 'price': 20, 'art': 'lantern', 'category': 'Keepsakes',
      'description': 'A peach-coloured lantern to make evenings feel special.', 'slots': ['window', 'door', 'shelf']},
 ]
+# Keep old slot IDs and placements compatible while expanding the home.
+for item in ITEMS:
+    item['slots'] += ['coffee_table', 'tv_corner', 'sofa_corner', 'rug_corner'] if item['id'] != 'star_cushion' else ['sofa_corner', 'rug_corner']
+
 BY_ITEM = {item['id']: item for item in ITEMS}
 BY_SLOT = {slot['id']: slot for slot in SLOTS}

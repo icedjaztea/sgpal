@@ -121,7 +121,7 @@ def test_expanded_shop_and_compatible_placement(game):
     shop=c.get('/api/shop').json()
     assert len(shop['items'])==8
     assert len({item['category'] for item in shop['items']})==3
-    assert {slot['id'] for slot in shop['slots']}=={'window','door','shelf','nook'}
+    assert {slot['id'] for slot in shop['slots']}=={'window','door','shelf','nook','coffee_table','tv_corner','sofa_corner','rug_corner'}
     # Quests can fund the shop without an API key or photo recognition.
     for cid in ['kopi','kaya','chope','hawker']:
         assert c.post('/api/quests/answer',json=answer(cid)).status_code==200
@@ -130,3 +130,15 @@ def test_expanded_shop_and_compatible_placement(game):
     assert c.post('/api/room/place',json=request('cloud_lamp',slot_id='door')).status_code==422
     assert c.post('/api/room/place',json=request('cloud_lamp',slot_id='shelf')).json()['status']=='placed'
     assert GameStore(path).state()['room']['shelf']=='cloud_lamp'
+
+
+def test_more_decorations_can_coexist(game):
+    c, path = game
+    from core import BY_ID
+    for cid in BY_ID:
+        assert c.post('/api/quests/answer', json=answer(cid)).status_code == 200
+    placements = [('kopi_cup','window'), ('window_plant','door'), ('tile_display','shelf'), ('orchid_pot','nook'), ('story_books','coffee_table')]
+    for item, slot in placements:
+        assert buy(c, item)['status'] == 'purchased'
+        assert c.post('/api/room/place', json=request(item,slot_id=slot)).json()['status'] == 'placed'
+    assert GameStore(path).state()['room'] == {slot:item for item,slot in placements}

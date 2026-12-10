@@ -18,9 +18,13 @@ function fitRoom(){
  const stage=document.querySelector('.room-stage'),art=document.querySelector('.room-art');
  document.documentElement.style.setProperty('--usable-height',(window.visualViewport?.height||innerHeight)+'px');
  const w=stage.clientWidth,h=stage.clientHeight;
- // Uniform camera scale: whole room on wide screens, centre crop on portrait.
+ // Fit the entire room between the HUD and care tray, without portrait cropping.
  const canvas=$('room-art'),ratio=canvas.width/canvas.height;
- art.style.width=Math.round(Math.max(w,Math.min(h*ratio,w*2.8)))+'px';
+ const tray=$('pal-care'),top=Math.min(90,h*.18),bottom=w>=1000?h-110:tray&&!tray.hidden?tray.getBoundingClientRect().top-18:h-110;
+ const roomHeight=Math.max(100,bottom-top);
+ art.style.width=Math.round(Math.min(w>=1000?w-370:w-24,roomHeight*ratio))+'px';
+ art.style.top=Math.round(top+roomHeight/2)+'px';
+ art.style.left=Math.round(w>=1000?(w+340)/2:w/2)+'px';
 }
 window.addEventListener('resize',fitRoom);
 window.visualViewport?.addEventListener('resize',fitRoom);
