@@ -29,6 +29,7 @@ from core import CULTURE, BY_ID, atomic_json, api_key, normalise
 from sgpal.discovery import recognise
 from sgpal.gameplay import GameStore, GameError, legacy_progress
 from sgpal.commerce import ITEMS, SLOTS
+from sgpal import commerce as shop_catalog
 
 ROOT = Path(__file__).parent
 DATA = Path(os.environ.get("SGPAL_DATA_DIR", Path.home() / ".local/share/sgpal"))
@@ -192,7 +193,7 @@ def catalogue():
 
 @app.get('/api/shop')
 def shop():
-    return {'items': ITEMS, 'slots': SLOTS}
+    return {**shop_catalog.daily_shop(), 'catalogue': ITEMS, 'slots': SLOTS}
 
 
 @app.get("/api/state")
@@ -371,6 +372,7 @@ def answer_quest(body: QuestAnswerBody):
 
 class PurchaseBody(OperationBody):
     item_id: str
+    shop_day: str | None = None
 
 
 class PlacementBody(PurchaseBody):
@@ -379,7 +381,7 @@ class PlacementBody(PurchaseBody):
 
 @app.post('/api/shop/purchase')
 def purchase(body: PurchaseBody):
-    outcome = game_store().commerce(str(body.operation_id), 'purchase', body.item_id)
+    outcome = game_store().commerce(str(body.operation_id), 'purchase', body.item_id, shop_day=body.shop_day)
     return {**outcome, 'state': read_state()}
 
 

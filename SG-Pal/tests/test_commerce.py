@@ -8,8 +8,10 @@ from test_gameplay import game, discover, answer, body
 from sgpal.gameplay import GameStore
 
 
+pytestmark = pytest.mark.usefixtures("fixed_shop")
+
 def request(item='window_plant', **extra):
-    return {'operation_id':str(uuid.uuid4()),'item_id':item,**extra}
+    return {'operation_id':str(uuid.uuid4()),'item_id':item,'shop_day':'2026-12-10',**extra}
 
 
 def earn(c):

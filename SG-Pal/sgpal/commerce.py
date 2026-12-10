@@ -31,5 +31,34 @@ ITEMS = [
 for item in ITEMS:
     item['slots'] += ['coffee_table', 'tv_corner', 'sofa_corner', 'rug_corner'] if item['id'] != 'star_cushion' else ['sofa_corner', 'rug_corner']
 
+# Permanent colour editions keep inventory IDs stable when daily offers rotate.
+BASE_ITEMS = list(ITEMS)
+for base in BASE_ITEMS:
+    for edition in ('rose', 'mint', 'lavender', 'sky', 'peach', 'lemon', 'midnight'):
+        ITEMS.append({**base, 'id': base['id']+'_'+edition,
+                      'title': edition.title()+' '+base['title'].lower(),
+                      'art': base['art']+':'+edition,
+                      'description': base['description']+' '+edition.title()+' colour edition.'})
+
 BY_ITEM = {item['id']: item for item in ITEMS}
 BY_SLOT = {slot['id']: slot for slot in SLOTS}
+
+
+def daily_shop(now=None):
+    """Shared, restart-stable daily offers, changing at midnight in Singapore."""
+    import hashlib
+    import random
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    zone = ZoneInfo('Asia/Singapore')
+    now = datetime.now(zone) if now is None else now.astimezone(zone)
+    day = now.date().isoformat()
+    offers = []
+    for category in dict.fromkeys(item['category'] for item in ITEMS):
+        seed = hashlib.sha256(('sgpal-shop-v1:'+day+':'+category).encode()).digest()
+        rng = random.Random(seed)
+        selection = rng.sample([item for item in ITEMS if item['category'] == category], 10)
+        for index, item in enumerate(selection):
+            offers.append({**item, 'price': 0 if index < 2 else rng.randint(3, 24)})
+    tomorrow = datetime.combine(now.date()+timedelta(days=1), datetime.min.time(), zone)
+    return {'day': day, 'refreshes_at': tomorrow.isoformat(), 'items': offers}

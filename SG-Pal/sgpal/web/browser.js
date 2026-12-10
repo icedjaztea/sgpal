@@ -103,7 +103,7 @@ window.SGPalBrowser={render(data,controls){
  if(screen==='live-reward')titles[screen]=data.result?.status==='duplicate'?'Already part of your story.':data.result?.kind==='complete'?'Quest complete!':'Discovery saved!';
  if(screen==='live-commerce-result')titles[screen]=({purchased:'A little joy for home.',placed:'Looking more like home.',owned:'Already yours.',insufficient:'A few more coins…'})[data.result?.status]||data.title;
  $('panel-title').textContent=titles[screen]||data.title;
- const key=JSON.stringify([screen,data.lines,data.body,saved,data.name,data.item,data.shopItem,data.result,data.photo?.src,!!data.stream]);
+ const key=JSON.stringify([screen,data.shopDay,data.lines,data.body,saved,data.name,data.item,data.shopItem,data.result,data.photo?.src,!!data.stream]);
  if(key!==signature){
   const copy=$('panel-copy'),media=$('panel-media');copy.replaceChildren();media.replaceChildren();
   let body=data.body||[...new Set(data.lines)].map(readable).join(' ');
@@ -123,18 +123,18 @@ window.SGPalBrowser={render(data,controls){
    body='Little treasures for your little home. Pick something to take a closer look.';
    const wallet=node('div',undefined,'shop-wallet');wallet.append(node('span','Your pocket'),node('strong',saved.coins+' Kopi Coins'),node('small','Earn coins by exploring or completing quests.'));copy.append(wallet);
    const tabs=node('div',undefined,'shop-tabs');tabs.setAttribute('aria-label','Shop categories');const grid=node('div',undefined,'shop-grid');let category='All';
-   const draw=()=>{grid.replaceChildren();for(const item of data.shop.filter(i=>category==='All'||i.category===category)){
+   const draw=()=>{grid.replaceChildren();for(const item of data.offers.filter(i=>category==='All'||i.category===category)){
     const owned=saved.inventory.includes(item.id),short=Math.max(0,item.price-saved.coins),card=node('button',undefined,'shop-card');card.type='button';
     card.setAttribute('aria-label',item.title+', '+(owned?'owned, decorate':item.price+' Kopi Coins, '+(short?'need '+short+' more':'view item')));
     const art=node('canvas',undefined,'shop-art');art.width=52;art.height=60;art.setAttribute('aria-hidden','true');controls.paintItem(art,item.art);
-    card.append(node('span',item.category,'shop-category'),art,node('strong',item.title),node('span',owned?'Yours already':item.price+' coins','shop-price'),node('span',owned?'Decorate →':short?'Need '+short+' more':'Take a look →','shop-status'));card.dataset.owned=String(owned);card.onclick=()=>controls.selectShopItem(item);grid.append(card);
+    card.append(node('span',item.category,'shop-category'),art,node('strong',item.title),node('span',owned?'Yours already':(item.price===0?'Free today':item.price+' coins'),'shop-price'),node('span',owned?'Decorate →':short?'Need '+short+' more':'Take a look →','shop-status'));card.dataset.owned=String(owned);card.onclick=()=>controls.selectShopItem(item);grid.append(card);
    }};
-   for(const value of ['All',...new Set(data.shop.map(i=>i.category))]){const tab=node('button',value);tab.type='button';tab.setAttribute('aria-pressed',String(value===category));tab.onclick=()=>{category=value;for(const b of tabs.children)b.setAttribute('aria-pressed',String(b===tab));draw()};tabs.append(tab)}
-   copy.append(node('p',data.shop.length+' little treasures · Scroll to explore','shop-hint'),tabs,grid);draw();
+   for(const value of ['All',...new Set(data.offers.map(i=>i.category))]){const tab=node('button',value);tab.type='button';tab.setAttribute('aria-pressed',String(value===category));tab.onclick=()=>{category=value;for(const b of tabs.children)b.setAttribute('aria-pressed',String(b===tab));draw()};tabs.append(tab)}
+   copy.append(node('p','10 per category · 2 free each · Refreshes midnight SGT','shop-hint'),tabs,grid);draw();
   }
   if(screen==='11confirm'&&data.item){
    const item=data.item,short=Math.max(0,item.price-saved.coins);$('panel-title').textContent=item.title;body=item.description;
-   const receipt=node('div',undefined,'shop-receipt');receipt.append(node('p',item.price+' Kopi Coins','item-price'),node('p',short?'You need '+short+' more coins. Try a quest to earn some!':saved.coins+' in your pocket → '+(saved.coins-item.price)+' after buying.'),node('small','Fits: '+data.slots.filter(s=>item.slots.includes(s.id)).map(s=>s.title).join(' · ')));copy.append(receipt);
+   const receipt=node('div',undefined,'shop-receipt');receipt.append(node('p',item.price===0?'Free today':item.price+' Kopi Coins','item-price'),node('p',short?'You need '+short+' more coins. Try a quest to earn some!':saved.coins+' in your pocket → '+(saved.coins-item.price)+' after buying.'),node('small','Fits: '+data.slots.filter(s=>item.slots.includes(s.id)).map(s=>s.title).join(' · ')));copy.append(receipt);
   }
   if(['live-placement','live-shop-preview'].includes(screen)){
    media.replaceChildren();const scene=node('canvas',undefined,'placement-preview');controls.paintPreview(scene);scene.setAttribute('aria-label',data.item.title+' preview in the '+data.slot.title);media.append(scene);
@@ -181,7 +181,7 @@ window.SGPalBrowser={render(data,controls){
   if(['12','13'].includes(screen)&&saved.inventory.length&&!['Shop','Back'].includes(choice.label))return;
   if(screen==='07'&&!['Scan','Back'].includes(choice.label))return;
   if(data.body&&['Read','Next'].includes(choice.label))return; // Browser text scrolls in full.
-  const label=screen==='11confirm'&&choice.label==='Confirm'?'Buy for '+data.item.price+' coins':screen==='11confirm'&&choice.label==='Preview'?'Try in my room':screen==='11confirm'&&choice.label==='Quests'?'Earn coins':screen==='live-placement'&&choice.label==='Next'?'Next spot':screen==='live-placement'&&choice.label==='Save'?'Place here':screen==='live-shop-preview'&&choice.label==='Next'?'Next spot':screen==='live-shop-preview'&&choice.label==='Choose'?'Back to item':screen==='live-candidate'&&choice.label==='Yes'?(data.result?.status==='insight'?'Save uncertain note':'Looks right — save it'):screen==='live-candidate'&&choice.label==='Correct'?'Not quite…':screen==='01'&&choice.label==='Start'?'Play now':choice.label;const b=node('button',label);b.type='button';b.setAttribute('aria-label',label);b.dataset.action=String(i);b.disabled=!!choice.disabled;b.classList.toggle('selected',i===data.focus);b.classList.toggle('quiet',['Back','Home','Next','Prev','Retry'].includes(choice.label));
+  const label=screen==='11confirm'&&choice.label==='Confirm'?(data.item.price===0?'Claim free item':'Buy for '+data.item.price+' coins'):screen==='11confirm'&&choice.label==='Preview'?'Try in my room':screen==='11confirm'&&choice.label==='Quests'?'Earn coins':screen==='live-placement'&&choice.label==='Next'?'Next spot':screen==='live-placement'&&choice.label==='Save'?'Place here':screen==='live-shop-preview'&&choice.label==='Next'?'Next spot':screen==='live-shop-preview'&&choice.label==='Choose'?'Back to item':screen==='live-candidate'&&choice.label==='Yes'?(data.result?.status==='insight'?'Save uncertain note':'Looks right — save it'):screen==='live-candidate'&&choice.label==='Correct'?'Not quite…':screen==='01'&&choice.label==='Start'?'Play now':choice.label;const b=node('button',label);b.type='button';b.setAttribute('aria-label',label);b.dataset.action=String(i);b.disabled=!!choice.disabled;b.classList.toggle('selected',i===data.focus);b.classList.toggle('quiet',['Back','Home','Next','Prev','Retry'].includes(choice.label));
   if(screen==='02'&&['merlion','otter','mynah'].includes(choice.label)){b.prepend(picture(choice.label,'choice-pal'));b.classList.add('pet-choice')}
   b.onclick=()=>controls.activate(i);
   b.onkeydown=e=>{if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(e.key)){e.preventDefault();const visible=[...actionBox.children].map(el=>Number(el.dataset.action)),at=visible.indexOf(i),step=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1;controls.select(visible[(at+step+visible.length)%visible.length]);actionBox.querySelector('[data-action="'+visible[(at+step+visible.length)%visible.length]+'"]').focus()}else if(e.key==='Escape'){e.preventDefault();controls.back()}};

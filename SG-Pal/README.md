@@ -4,7 +4,7 @@
 
 The browser interface uses bundled SIL Open Font License Silkscreen headings,
 pastel pixel panels, original pixel navigation icons and touch-sized controls.
-The Kopi Shop has eight decorations in three categories, clear affordability,
+The Kopi Shop rotates 10 offers in each of three categories daily, with clear affordability,
 a read-only room preview before purchase, and direct placement after purchase.
 Inventory supports paging in compact mode. Four named spots are available;
 previous purchases and the existing window/door placements remain valid.
@@ -440,3 +440,12 @@ The Home renderer now uses the generated Merlion, Otter and Mynah masters with c
 ### Wider home view
 
 The responsive camera fits the entire room, with care controls beside the room on wide screens and below it on phones. Eight decoration slots preserve the original four placements and add the coffee table, TV corner, sofa corner and rug corner. The Pal wanders more often across a wider trapezoidal floor area; tapping furniture projects the destination onto the nearby walkable floor.
+
+
+### Daily Kopi Shop
+
+At midnight Asia/Singapore, the shop selects 10 offers per category: two free and eight priced randomly from 3–24 Kopi Coins. The permanent catalogue has 64 decorations including colour editions of the original eight designs. Selection and prices are shared by all players and stable for that Singapore date across reloads and server restarts. A free offer is claimed once per item, like any other owned decoration.
+
+`GET /api/shop` supplies today's `items`, permanent `catalogue`, `day`, `refreshes_at` and room `slots`. Purchases include `shop_day`; the server rejects stale-day and unavailable offers without charging. Completed operation retries still return their original result after rotation. Inventory and room rendering use the permanent catalogue, so owned items remain usable off rotation. Existing IDs and placements are preserved.
+
+Validated with transaction regression tests, Singapore midnight rollover, free claims, daily-price charging, stale/unavailable offer rejection, and persistent placement after rotation. Phone-sized browser checks cover category browsing, free confirmation, claim and inventory.

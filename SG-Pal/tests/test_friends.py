@@ -1,8 +1,11 @@
 """Focused social permissions: mocked identity provider, real database/sessions."""
+import pytest
 from sgpal import accounts
 from test_accounts import clients,login,adopt
 from test_gameplay import discover,answer
 from test_commerce import request
+
+pytestmark = pytest.mark.usefixtures("fixed_shop")
 
 def code(c):return c.get('/api/friends').json()['code']
 def action(c,code,verb):return c.post('/api/friends',json={'code':code,'action':verb})

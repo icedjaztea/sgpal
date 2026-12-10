@@ -7,6 +7,8 @@ from sgpal import accounts, server
 from session_client import SessionClient
 from test_gameplay import discover, answer, result
 
+pytestmark = pytest.mark.usefixtures("fixed_shop")
+
 class FakeProvider:
     ready=True
     def send(self,email): pass

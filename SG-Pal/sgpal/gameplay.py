@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 from core import BY_ID, Store, digest
 from sgpal.discovery import validate_card
 from sgpal.commerce import BY_ITEM, BY_SLOT
+from sgpal import commerce as shop_catalog
 
 DISCOVERY_XP, DISCOVERY_COINS = 10, 5
 QUEST_XP, QUEST_COINS = 25, 10
@@ -142,7 +143,7 @@ class GameStore:
         for cid in BY_ID:db.execute('INSERT OR IGNORE INTO quests(culture_id) VALUES(?)',(cid,))
         db.execute("UPDATE meta SET value='4' WHERE key='version'")
 
-    def commerce(self, oid, kind, item_id, slot_id=None):
+    def commerce(self, oid, kind, item_id, slot_id=None, shop_day=None):
         if kind not in ('purchase', 'place') or item_id not in BY_ITEM:
             raise GameError(422, 'Choose an available shop item.')
         item = BY_ITEM[item_id]
@@ -162,7 +163,11 @@ class GameStore:
             owned = db.execute('SELECT 1 FROM inventory WHERE item_id=?', (item_id,)).fetchone()
             result = {'operation_id': oid, 'kind': kind, 'item_id': item_id, 'charged': 0}
             if kind == 'purchase':
-                price = item['price']
+                shop = shop_catalog.daily_shop()
+                offer = next((i for i in shop['items'] if i['id'] == item_id), None)
+                if not owned and (shop_day != shop['day'] or offer is None):
+                    raise GameError(409, 'The daily shop has refreshed. Open the shop again to see today’s items and prices.')
+                price = offer['price'] if offer else 0
                 balance = db.execute('SELECT coins FROM wallet WHERE id=1').fetchone()['coins']
                 if owned:
                     result['status'] = 'owned'
