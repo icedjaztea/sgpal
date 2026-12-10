@@ -110,3 +110,12 @@ input::placeholder,textarea::placeholder{font-family:PalPixel,monospace!importan
 #browser-shell .room-object:hover{background:#fff5df66}
 
 .room-object canvas.care-prop{width:48px;height:48px;filter:none}
+
+/* Saving must never change room object geometry or make art flicker. */
+#browser-shell .room-object:disabled{transform:translate(-50%,-50%);opacity:1;cursor:wait}
+#browser-shell .room-object.bed-object{width:76px;height:64px}
+.room-object.bed-object canvas.care-prop{width:64px;height:64px}
+.room-object .object-label{position:absolute;top:58px;left:50%;transform:translateX(-50%);font:8px/1.4 PalPixel,monospace;color:#493f62;background:#fff5dfde;border-radius:5px;padding:2px 4px;pointer-events:none}
+#browser-shell .room-object{z-index:2}
+#browser-shell .room-object.pet-target{z-index:1;background:transparent}
+#browser-shell .room-object.pet-target:hover,#browser-shell .room-object.pet-target:active,#browser-shell .room-object.pet-target:disabled{background:transparent;box-shadow:none}

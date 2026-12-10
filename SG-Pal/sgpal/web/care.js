@@ -21,9 +21,9 @@ function button(label,action,position,type){const b=document.createElement('butt
 let petButton,targets=[];
 function rebuild(){objects.replaceChildren();targets=[];
  const installed=Object.entries(hooks.room||{}).map(([key,id])=>{const item=hooks.items.find(i=>i.id===id);return {item,point:hooks.roomPosition(key)}}).filter(v=>v.item?.interaction&&v.point);
- for(const [action,label,fallback] of [['feed','Feed your pal',{x:40,y:172}],['play','Play with your pal',{x:249,y:170}],['sleep','Sleep or wake your pal',{x:80,y:175}]]){
+ for(const [action,label,fallback] of [['feed','Feed your pal',{x:40,y:172}],['play','Play with your pal',{x:249,y:170}],['sleep','Sleep or wake your pal',{x:174,y:195}]]){
   const placed=installed.find(v=>v.item.interaction===action),point=placed?{x:placed.point.x+12,y:placed.point.y+20}:fallback;
-  const b=button(label,()=>approach(action,point),point,placed?null:action);if(placed)b.classList.add('placed-object');targets.push(b);
+  const b=button(label,()=>approach(action,point),point,placed?null:action);if(placed)b.classList.add('placed-object');if(action==='sleep'&&!placed){b.classList.add('bed-object');const label=document.createElement('span');label.className='object-label';label.textContent='Bed';b.append(label)}targets.push(b);
  }
  for(const mess of care.messes){const b=button('Clean up',()=>act('clean',mess.id),{x:mess.x,y:mess.y},'clean');targets.push(b)}
  petButton=button(care.sleeping?'Wake your pal':'Pet your pal',()=>act(care.sleeping?'sleep':'pet'),{x:x+size/2,y:y+size/2});petButton.classList.add('pet-target');
@@ -34,8 +34,8 @@ function positionObjects(){if(!active||!petButton)return;petButton.point={x:x+si
 function update(){ui.querySelector('#pal-love').value=care.affection;ui.querySelector('#pal-full').value=care.fullness;ui.querySelector('#pal-energy').value=care.energy;for(const b of objects.children)b.disabled=busy||!loaded;}
 function bounds(){const c=document.getElementById('room-art');if(!hooks?.compact&&c.dataset.expanded==='true'){const r=c.getBoundingClientRect(),ratio=r.width/c.width,scale=Number(c.dataset.worldScale)*ratio,origin=r.top+Number(c.dataset.worldY)*ratio;return {bottom:Math.max(120,Math.min(290,(document.getElementById('game-nav').getBoundingClientRect().top-origin)/scale-size-20))}}return {bottom:120}}
 function floorPoint(px,py){const yy=Math.max(96,Math.min(bounds().bottom,py)),depth=Math.min(33,yy-96);return {x:Math.max(86-depth*1.8,Math.min(190+depth*1.5,px)),y:yy}}
-function walk(px,py){if(care.sleeping){feedback('Tap the bed to wake');return}arrival=null;reaction=0;const p=floorPoint(px-size/2,py-size*.85);tx=p.x;ty=p.y;mode='walk';next=performance.now()+Math.hypot(tx-x,ty-y)/30*1000+4500}
-function approach(action,point){if(!active||busy||!loaded)return;if(action==='feed'&&care.fullness>75){feedback('Tummy full');return}if(care.sleeping&&action!=='sleep'){feedback('Tap the bed to wake');return}if(reduced.matches||action==='sleep'&&care.sleeping){act(action);return}const p=floorPoint(point.x-size/2,point.y-size*.65);tx=p.x;ty=p.y;mode='walk';arrival=action;next=performance.now()+30000}
+function walk(px,py){if(busy||!loaded)return;if(care.sleeping){feedback('Tap the bed to wake');return}arrival=null;reaction=0;const p=floorPoint(px-size/2,py-size*.85);tx=p.x;ty=p.y;mode='walk';next=performance.now()+Math.hypot(tx-x,ty-y)/30*1000+4500}
+function approach(action,point){if(!active||busy||!loaded)return;if(action==='feed'&&care.fullness>75){feedback('Tummy full');return}if(care.sleeping&&action!=='sleep'){feedback('Tap the bed to wake');return}if(reduced.matches||action==='sleep'&&care.sleeping){act(action);return}reaction=0;const p=floorPoint(point.x-size/2,point.y-size*.85);tx=p.x;ty=p.y;mode='walk';arrival=action;next=performance.now()+30000}
 async function act(action,mess_id){if(!active||busy||!loaded)return;busy=true;update();const request=pending||{action,operation_id:crypto.randomUUID(),...(mess_id?{mess_id}:{})},identity=owner;
  // Show a reaction immediately; only server responses change need meters.
  if(action!=='tick'){mode=({pet:'pet',feed:'eat',play:'play',sleep:'sleep',clean:'clean'})[action];reaction=performance.now()+4500;tx=x;ty=y;arrival=null;next=reaction+2500}
@@ -52,15 +52,14 @@ window.SGPalCare={sync(options){hooks=options;active=options.active;ui.hidden=ob
  draw(ctx,drawSprite){if(!active){drawSprite(147,96,size);return}const now=performance.now(),moving=Math.hypot(tx-x,ty-y)>1;
  const animation=care.sleeping?'sleep':now<reaction?mode:moving?'walk':mode==='window'?'window':'idle';if(moving)facingLeft=tx<x;
  ctx.fillStyle='#493f6230';ctx.fillRect(x+12,y+size*.9,size-20,4);drawSprite(Math.round(x),Math.round(y),size,{state:animation,time:now,left:facingLeft,reduced:reduced.matches});
- if(animation==='play'){ctx.fillStyle='#d58eb4';ctx.fillRect(x+size-4,y+size-12-(reduced.matches?0:Math.abs(Math.sin(now/180))*17),13,13)}
- if(animation==='eat'){ctx.fillStyle='#91bea8';ctx.fillRect(x+size*.55,y+size-10,20,9);pixel(ctx,['101','010','101'],x+size*.75,y+size*.5,'#e6b365',2)}
+ if(animation==='eat'){pixel(ctx,['101','010','101'],x+size*.75,y+size*.5,'#e6b365',2)}
  if(animation==='pet')pixel(ctx,['0110110','1111111','1111111','0111110','0011100','0001000'],x+25,y-13-(reduced.matches?0:now%900/150),'#d66d95',3);
  if(animation==='sleep'||care.energy<35||care.fullness<35||care.messes.length){ctx.fillStyle='#fff7e6';ctx.fillRect(x+size-15,y-12,30,22);ctx.fillStyle='#51436b';ctx.font='13px PalPixel';ctx.fillText(animation==='sleep'?'zz':care.energy<35?'z':care.fullness<35?'…':'!',x+size-12,y+4)}
  },inspect:()=>({x,y,tx,ty,mode,active,care})};
 function frame(now){requestAnimationFrame(frame);if(now-last<65)return;const dt=Math.min(.08,(now-last)/1000);last=now;if(!active||document.hidden)return;
  const maxY=bounds().bottom;ty=Math.min(maxY,ty);y=Math.min(maxY,y);
  if(care.sleeping){tx=x;ty=y;arrival=null}
- else if(now>next&&!arrival&&!reduced.matches){const need=care.fullness<35?'feed':care.energy<35?'sleep':null;if(need){const b=targets.find(v=>v.getAttribute('aria-label').startsWith(need==='feed'?'Feed':'Sleep'));if(b){const p=floorPoint(b.point.x-size/2,b.point.y-size*.65);tx=p.x;ty=p.y}}else{const p=floorPoint(30+Math.random()*210,96+Math.random()*(maxY-96));tx=p.x;ty=p.y}mode='walk';next=now+Math.hypot(tx-x,ty-y)/30*1000+5000+Math.random()*5000}
+ else if(now>next&&!busy&&now>=reaction&&!arrival&&!reduced.matches){const need=care.fullness<35?'feed':care.energy<35?'sleep':null;if(need){const b=targets.find(v=>v.getAttribute('aria-label').startsWith(need==='feed'?'Feed':'Sleep'));if(b){const p=floorPoint(b.point.x-size/2,b.point.y-size*.65);tx=p.x;ty=p.y}}else{const p=floorPoint(30+Math.random()*210,96+Math.random()*(maxY-96));tx=p.x;ty=p.y}mode='walk';next=now+Math.hypot(tx-x,ty-y)/30*1000+5000+Math.random()*5000}
  const d=Math.hypot(tx-x,ty-y),step=30*dt;if(d>0){x+=(tx-x)/d*Math.min(step,d);y+=(ty-y)/d*Math.min(step,d)}if(d<1&&arrival&&!busy){const action=arrival;arrival=null;act(action)}
  if(now>tick&&!pending){tick=now+30000;act('tick')}hooks.paint();positionObjects();
 }
