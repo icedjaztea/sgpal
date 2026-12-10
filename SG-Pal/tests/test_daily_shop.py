@@ -29,7 +29,7 @@ def test_free_claim_rotation_inventory_and_replay(game, monkeypatch):
     tomorrow = real_daily(datetime(2026, 12, 11, tzinfo=timezone.utc))
     monkeypatch.setattr(commerce, 'daily_shop', lambda: today)
     shop = c.get('/api/shop').json()
-    assert len(shop['items']) == 30 and len(shop['catalogue']) == 64
+    assert len(shop['items']) == 30 and len(shop['catalogue']) == 70
     item = next(i for i in shop['items'] if i['price'] == 0)
     req = {'operation_id': str(uuid.uuid4()), 'item_id': item['id'], 'shop_day': shop['day']}
     result = c.post('/api/shop/purchase', json=req).json()

@@ -444,7 +444,7 @@ The responsive camera fits the entire room, with care controls beside the room o
 
 ### Daily Kopi Shop
 
-At midnight Asia/Singapore, the shop selects 10 offers per category: two free and eight priced randomly from 3–24 Kopi Coins. The permanent catalogue has 64 decorations including colour editions of the original eight designs. Selection and prices are shared by all players and stable for that Singapore date across reloads and server restarts. A free offer is claimed once per item, like any other owned decoration.
+At midnight Asia/Singapore, the shop selects 10 offers per category: two free and eight priced randomly from 3–24 Kopi Coins. The permanent catalogue has 70 decorations including colour editions of the original eight designs. Selection and prices are shared by all players and stable for that Singapore date across reloads and server restarts. A free offer is claimed once per item, like any other owned decoration.
 
 `GET /api/shop` supplies today's `items`, permanent `catalogue`, `day`, `refreshes_at` and room `slots`. Purchases include `shop_day`; the server rejects stale-day and unavailable offers without charging. Completed operation retries still return their original result after rotation. Inventory and room rendering use the permanent catalogue, so owned items remain usable off rotation. Existing IDs and placements are preserved.
 
@@ -456,3 +456,14 @@ Validated with transaction regression tests, Singapore midnight rollover, free c
 Select an owned item in Inventory, nudge it with Up/Down/Left/Right, and press the centre tick to save. Back or Close discards the preview. Shop previews use the same controls without spending coins. Each step moves four logical pixels, bounded within the shared room area so placements remain visible on desktop and phone. Existing slot placements remain unchanged until moved.
 
 The placement API accepts integer `x`/`y` coordinates or a legacy `slot_id`, never both. Coordinates are validated server-side and stored as item-specific position keys in the existing room map. Ownership checks, revision protection and idempotent retries still apply. Moving one item does not replace another item, even when their positions overlap.
+
+
+### Pet-first home (December 2026)
+
+The mobile game now has Home, Explore and Shop. Adoption starts at the three pals and finishes with Bring home; the suggested name can be changed there or renamed in settings. Explore groups camera/upload, discoveries and a Singapore-date daily outing. More outings is a scrollable list and completion takes one explicit “I did it” action. Photo analysis still requires explicit consent before sending to OpenAI.
+
+Home uses a 72-unit pal (previously 56), three need meters, and tappable bowl/ball/bed objects. Tap the pal for hearts and individual messes to clean; tap a sleeping pal or its bed to wake. Actions preserve authoritative server need values and report save failures. Reduced-motion settings disable wandering and approach delays. Offline hunger and energy loss is bounded; no deaths, lost items or progress penalties. Legacy care saves receive energy/sleep defaults.
+
+Free shop cards claim immediately with a Place shortcut. Decorating uses the full room and a floating directional pad; confirmation returns home with a brief status. Six new silhouettes include a functional rattan bed, snack bowl and toy ball, plus cactus, fern and station clock. Placed care furniture replaces the corresponding starter object's interaction location. Inventory IDs and legacy slot/coordinate placements are preserved.
+
+Validation: 120 application tests, including legacy care migration, sleep recovery, idempotent bedtime, gentle long absences and renaming. Phone-sized UI checks cover adoption, bowl feeding, sleep, exploration, free claim and room placement.

@@ -74,3 +74,37 @@ html,body,body *,body *::before,body *::after{font-family:PalPixel,monospace!imp
 input::placeholder,textarea::placeholder{font-family:PalPixel,monospace!important}
 #pal-mood[hidden]{display:none}
 .care-actions{margin-top:8px}
+/* Pet-first home and short contextual trays. */
+.panel-top .eyebrow,#key-hint,.xp-stat,#pal-open,#pocket-open{display:none!important}
+.panel-top{background:transparent;border:0;box-shadow:none;margin:0;padding:0;position:static;min-height:0;justify-content:flex-end}
+.panel-top:has(button[hidden]){display:none}
+.game-panel h2{margin-top:0;font-size:17px}
+.game-hud{right:12px;justify-content:space-between;max-width:none}
+#pal-care{top:76px;bottom:auto;left:50%;transform:translateX(-50%);width:min(330px,calc(100% - 24px));padding:8px 12px;background:#fff5e4dd;border-width:2px;box-shadow:2px 3px #78628f55}
+.care-bars{gap:14px;font-size:9px}.care-bars label{flex-direction:column;align-items:stretch}.care-bars meter{width:100%;height:10px}
+#game-nav{width:min(440px,calc(100% - 24px));bottom:12px}#game-nav button{flex:1;font-size:11px;min-height:55px}
+#game-nav .nav-label:after{font-size:11px}
+#room-edit{position:absolute;right:14px;top:130px;z-index:4;font-size:10px;min-height:36px;padding:6px 10px}
+#room-care-objects{position:absolute;inset:0;pointer-events:none;z-index:2}
+#browser-shell .room-object{position:absolute;transform:translate(-50%,-50%);width:50px;height:48px;min-height:44px;padding:3px;background:#fff7e6b8;border:1px solid #9d809977;box-shadow:0 3px 0 #78628f33;pointer-events:auto;border-radius:50%}
+.room-object canvas{width:40px;height:32px;image-rendering:pixelated;background:transparent}
+#browser-shell .room-object.pet-target,#browser-shell .room-object.placed-object{border:0;box-shadow:none;background:transparent}
+#browser-shell .room-object:active{transform:translate(-50%,-50%) scale(.95)}
+#care-feedback,.game-toast{position:absolute;z-index:9;bottom:90px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:#fff6e3;border:2px solid #695077;border-radius:15px;padding:10px 12px;font-size:11px;box-shadow:2px 3px #78628f55;text-align:center}
+.game-toast{display:flex;gap:12px;align-items:center}.game-toast button{min-height:36px!important;padding:5px 10px!important}
+.editing-room #game-panel{top:auto;bottom:88px;left:auto;right:12px;transform:none;width:214px;max-height:calc(100dvh - 180px);padding:10px;border-width:3px;background:#fff9e8ed}
+.editing-room #game-panel h2{font-size:11px;margin:0;text-align:center}.editing-room #panel-media,.editing-room .story-copy{display:none}
+.editing-room .decoration-pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,44px);gap:5px;margin:8px auto}
+.editing-room #game-actions{margin:0;padding:6px 0 0;border:0}.editing-room #game-actions button{min-height:34px;font-size:10px;padding:4px}
+.editing-room #game-nav{visibility:hidden}
+.explore-camera{padding:12px;border-radius:16px;background:#efe5f5;margin-bottom:14px}.explore-camera button{margin:4px}.daily-outing{padding:12px;margin-top:18px;background:#e7f0df;border-radius:16px}.daily-outing button{margin:4px;font-size:11px!important}.outing-list{display:grid;gap:10px}
+#browser-shell[data-screen='explore'] #game-actions,#browser-shell[data-screen='09'] #game-actions,#browser-shell[data-screen='11'] #game-actions{display:none}
+#browser-shell[data-screen='02'] .game-panel{padding:16px}.pet-choices{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px!important}.pet-choices button{min-width:0;padding:8px 3px!important}.pet-choices .choice-pal{width:70px!important;height:70px!important}.pet-choices span{font-size:10px}
+.shop-wallet{padding:8px 12px}.shop-tabs{margin-top:8px}.shop-card .shop-art{width:72px;height:83px}.shop-grid{gap:10px}.shop-hint{margin:8px 0}.story-copy{margin:8px 0;font-size:12px}
+@media(min-width:1000px){#pal-care{left:16px;transform:none;top:94px;width:290px}#room-edit{left:16px;right:auto;top:160px}.editing-room #game-panel{left:18px;right:auto;bottom:105px}}
+
+#game-actions.pet-choices{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#game-actions.pet-choices button{grid-column:auto!important;display:flex;flex-direction:column;align-items:center;gap:6px}
+#browser-shell .room-object{background:transparent;border:0;box-shadow:none;width:52px;height:48px}
+.room-object canvas{filter:drop-shadow(1px 2px 0 #54416144)}
+#browser-shell .room-object:hover{background:#fff5df66}

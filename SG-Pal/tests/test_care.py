@@ -49,3 +49,46 @@ def test_private_care_and_adoption_required(tmp_path, monkeypatch):
     action(first, 'pet')
     assert first.get('/api/care').json()['affection'] == 50
     assert second.get('/api/care').json()['affection'] == 40
+
+
+def test_legacy_care_energy_sleep_and_gentle_absence(game, monkeypatch):
+    from core import atomic_json
+    client, path=game
+    initial=client.get('/api/care').json()
+    old={k:v for k,v in initial.items() if k not in ('energy','sleeping','needs_updated')}
+    atomic_json(path/'care.json',old)
+    assert client.get('/api/care').json()['energy']==75
+    assert action(client,'play').json()['energy']==67
+    sleeping=action(client,'sleep').json()
+    assert sleeping['sleeping']
+    monkeypatch.setattr(care.time,'time',lambda:sleeping['needs_updated']+600)
+    after=action(client,'tick').json()
+    assert after['energy']==87 and after['sleeping']
+    assert not action(client,'sleep').json()['sleeping']
+    monkeypatch.setattr(care.time,'time',lambda:initial['updated']+86400*7)
+    away=action(client,'tick').json()
+    assert away['energy']>=20 and away['fullness']>=15
+    assert client.get('/api/state').json()['xp']==0
+
+
+def test_sleep_retry_and_fractional_energy(game, monkeypatch):
+    client,_=game
+    start=client.get('/api/care').json()['needs_updated']
+    request={'operation_id':str(uuid.uuid4()),'action':'sleep'}
+    assert client.post('/api/care',json=request).json()['sleeping']
+    assert client.post('/api/care',json=request).json()['sleeping']
+    monkeypatch.setattr(care.time,'time',lambda:start+30)
+    assert action(client,'tick').json()['energy']==75
+    monkeypatch.setattr(care.time,'time',lambda:start+61)
+    assert action(client,'tick').json()['energy']==77
+
+
+def test_rename_preserves_pal_and_progress(game):
+    client,_=game
+    before=client.get('/api/state').json()
+    response=client.post('/api/name',json={'name':'Pebble'},headers={'If-Match':before['revision']})
+    assert response.status_code==200
+    after=response.json()
+    assert after['name']=='Pebble' and after['species']==before['species']
+    assert after['inventory']==before['inventory'] and after['coins']==before['coins']
+    assert client.post('/api/name',json={'name':'   '},headers={'If-Match':after['revision']}).status_code==422

@@ -40,6 +40,16 @@ for base in BASE_ITEMS:
                       'art': base['art']+':'+edition,
                       'description': base['description']+' '+edition.title()+' colour edition.'})
 
+# New silhouettes with real care interactions; original item IDs stay stable.
+ITEMS.extend([
+    {'id':'rattan_bed','title':'Rattan bed','price':18,'art':'bed','category':'Cosy things','description':'A little nest for naps. Tap to sleep.','slots':list(slot['id'] for slot in SLOTS),'interaction':'sleep'},
+    {'id':'snack_bowl','title':'Snack bowl','price':8,'art':'bowl','category':'Keepsakes','description':'Snack time. Tap to feed your pal.','slots':list(slot['id'] for slot in SLOTS),'interaction':'feed'},
+    {'id':'play_ball','title':'Striped ball','price':10,'art':'ball','category':'Cosy things','description':'A favourite toy. Tap to play.','slots':list(slot['id'] for slot in SLOTS),'interaction':'play'},
+    {'id':'tiny_cactus','title':'Tiny cactus','price':8,'art':'cactus','category':'Greenery','description':'A cheerful little cactus.','slots':list(slot['id'] for slot in SLOTS)},
+    {'id':'fern_basket','title':'Fern basket','price':12,'art':'fern','category':'Greenery','description':'Soft leaves in a woven basket.','slots':list(slot['id'] for slot in SLOTS)},
+    {'id':'mrt_clock','title':'Station clock','price':15,'art':'clock','category':'Keepsakes','description':'A little station clock for home.','slots':list(slot['id'] for slot in SLOTS)},
+])
+
 BY_ITEM = {item['id']: item for item in ITEMS}
 BY_SLOT = {slot['id']: slot for slot in SLOTS}
 

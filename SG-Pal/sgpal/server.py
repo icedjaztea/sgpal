@@ -144,7 +144,7 @@ async def private_sessions(request: Request, call_next):
                         if time.monotonic()>deadline: raise HTTPException(503,'Another save is still running. Retry shortly.')
                         await asyncio.sleep(.025)
                 with store.db() as db: store.row(db)
-            if request.url.path in ('/api/adopt','/api/sound','/api/room/place','/api/quests/activate'):
+            if request.url.path in ('/api/adopt','/api/name','/api/sound','/api/room/place','/api/quests/activate'):
                 replay=False
                 if request.url.path=='/api/room/place':
                     body=await request.json()
@@ -210,6 +210,23 @@ def adopt(body: Profile):
             raise HTTPException(409, "A Pal is already adopted in this save.")
         profile = read_profile().model_copy(update={**body.model_dump(), "adopted": True})
         save_profile(profile)
+        return read_state()
+
+
+class Rename(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    name: str = Field(min_length=1, max_length=12, pattern=r"^[A-Za-z0-9 -]+$")
+
+
+@app.post('/api/name')
+def rename(body: Rename):
+    with LOCK:
+        if not read_profile().adopted:
+            raise HTTPException(409, 'Adopt your Pal first.')
+        name = body.name.strip()
+        if not name:
+            raise HTTPException(422, 'Choose a name.')
+        save_profile(read_profile().model_copy(update={'name':name}))
         return read_state()
 
 
@@ -407,7 +424,7 @@ def photo(photo_id: UUID):
 
 
 class CareBody(OperationBody):
-    action: Literal['pet', 'feed', 'clean', 'tick']
+    action: Literal['pet', 'feed', 'clean', 'tick', 'play', 'sleep']
     mess_id: UUID | None = None
 
 

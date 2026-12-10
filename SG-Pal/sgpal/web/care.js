@@ -1,53 +1,70 @@
-/* Companion simulation: room coordinates shared with the native renderer. */
-(() => {
+/* Direct room care, with persistent needs and accessible object hit targets. */
+(()=>{
 'use strict';
-let hooks, active=false, busy=false, loaded=false, care={affection:40,fullness:40,messes:[]}, owner='', x=147,y=112,tx=x,ty=y, mode='Feeling cosy', next=0, last=0, reaction=0, tick=0, pending=null, facingLeft=false;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const ui=document.createElement('section');ui.id='pal-care';ui.hidden=true;ui.setAttribute('aria-label','Care for your Pal');
-ui.innerHTML='<div class="care-bars"><label>Love <meter id="pal-love" min="0" max="100"></meter><span id="pal-hearts"></span></label><label>Tummy <meter id="pal-full" min="0" max="100"></meter></label></div><p id="pal-mood" role="status" hidden></p><div class="care-actions"><button type="button" data-care="pet">Pet ♡</button><button type="button" data-care="feed">Feed</button><button type="button" data-care="clean">Clean up</button><button type="button" data-care="play">Play</button></div>';
-document.getElementById('browser-shell').append(ui);
-const mood=ui.querySelector('#pal-mood');
-function update(){ui.querySelector('#pal-love').value=care.affection;ui.querySelector('#pal-full').value=care.fullness;ui.querySelector('#pal-hearts').textContent='♥'.repeat(Math.ceil(care.affection/20))+'♡'.repeat(5-Math.ceil(care.affection/20));for(const b of ui.querySelectorAll('button'))b.disabled=busy||!loaded||(b.dataset.care==='feed'&&care.fullness>75)||(b.dataset.care==='clean'&&!care.messes.length);ui.querySelector('[data-care="feed"]').textContent=care.fullness>75?'Tummy full':'Feed';ui.querySelector('[data-care="clean"]').textContent='Clean up'+(care.messes.length?' ('+care.messes.length+')':'');}
-async function act(action,mess_id){
- if(!active||busy||!loaded)return;if(action==='play'&&!pending){mode='Playing with a ball';tx=x;ty=y;reaction=0;next=performance.now()+9000;mood.textContent=mode;return}busy=true;update();const request=pending||{action,operation_id:crypto.randomUUID(),...(mess_id?{mess_id}:{})};const identity=owner;
- try{const value=await hooks.api('care',request);if(identity!==owner)return;care=value;pending=null;
- if(request.action!=='tick'){mode=request.action==='pet'?'Loved! Thank you ♡':request.action==='feed'?'Nom nom… lovely snack!':'All tidy. Thank you!';reaction=performance.now()+3500;tx=x;ty=y;next=reaction+3000;mood.textContent=mode;}
- }catch(e){if(identity===owner){pending=request.action==='tick'?null:request;mood.textContent='Couldn’t save. Tap an action to retry.';}}
- finally{busy=false;update();}
+const defaults=()=>({affection:40,fullness:40,energy:75,sleeping:false,messes:[]});
+let hooks,active=false,busy=false,loaded=false,care=defaults(),owner='',x=147,y=112,tx=x,ty=y,next=0,last=0,reaction=0,tick=0,pending=null,facingLeft=false,mode='idle',arrival=null;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)'),size=72;
+const shell=document.getElementById('browser-shell');
+const ui=document.createElement('section');ui.id='pal-care';ui.hidden=true;ui.setAttribute('aria-label','Pal needs');
+ui.innerHTML='<div class="care-bars"><label>Tummy<meter id="pal-full" min="0" max="100"></meter></label><label>Happy<meter id="pal-love" min="0" max="100"></meter></label><label>Energy<meter id="pal-energy" min="0" max="100"></meter></label></div>';
+shell.append(ui);
+const objects=document.createElement('div');objects.id='room-care-objects';objects.hidden=true;shell.append(objects);
+const edit=document.createElement('button');edit.id='room-edit';edit.textContent='Edit room';edit.onclick=()=>hooks.decorate();edit.hidden=true;shell.append(edit);
+const message=document.createElement('div');message.id='care-feedback';message.setAttribute('role','status');message.hidden=true;shell.append(message);let messageTimer;
+function feedback(text){message.textContent=text;message.hidden=false;clearTimeout(messageTimer);messageTimer=setTimeout(()=>message.hidden=true,2800)}
+const icons={feed:['0000000000','0011111100','0111111110','1111111111','1111111111','0111111110','0011111100'],play:['0001111000','0011111100','0110011110','1110011111','1111111111','0111100110','0011100100','0001111000'],sleep:['0000000000','1110000000','1111111111','1111111111','1111111111','1000000001'],clean:['0000110000','0001111000','0011111100','0111111110','1111111111']};
+function icon(button,type){const c=document.createElement('canvas');c.width=40;c.height=32;const p=c.getContext('2d'),r=(x,y,w,h,col)=>{p.fillStyle=col;p.fillRect(x,y,w,h)};
+ if(type==='feed'){r(2,12,36,15,'#51436b');r(5,15,30,10,'#8ab8a2');r(5,9,30,6,'#e8bb70');r(8,10,4,3,'#79513f');r(19,9,5,4,'#79513f');r(7,25,26,3,'#fff4df');r(14,18,12,3,'#fff4df')}
+ if(type==='sleep'){r(0,13,40,15,'#76523d');r(3,14,34,10,'#b382a7');r(4,10,12,9,'#fff4df');r(18,16,17,5,'#d4b7df');r(2,28,5,4,'#76523d');r(33,28,5,4,'#76523d')}
+ if(type==='play'){r(8,3,24,26,'#51436b');r(5,8,30,16,'#51436b');r(10,5,20,22,'#e3a06c');r(7,10,26,12,'#e3a06c');r(18,5,6,22,'#fff3ce');r(7,13,26,5,'#a387c2');r(10,7,6,4,'#fff3ce')}
+ if(type==='clean'){p.fillStyle='#79513f';icons.clean.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')p.fillRect(i*4,j*4+6,4,4)}));r(12,18,3,3,'#fff2ce');r(25,18,3,3,'#fff2ce')}
+ c.setAttribute('aria-hidden','true');button.append(c)}
+function button(label,action,position,type){const b=document.createElement('button');b.type='button';b.className='room-object';b.setAttribute('aria-label',label);b.title=label;b.onclick=e=>{e.stopPropagation();action()};b.point=position;if(type)icon(b,type);objects.append(b);return b}
+let petButton,targets=[];
+function rebuild(){objects.replaceChildren();targets=[];
+ const installed=Object.entries(hooks.room||{}).map(([key,id])=>{const item=hooks.items.find(i=>i.id===id);return {item,point:hooks.roomPosition(key)}}).filter(v=>v.item?.interaction&&v.point);
+ for(const [action,label,fallback] of [['feed','Feed your pal',{x:40,y:172}],['play','Play with your pal',{x:249,y:170}],['sleep','Sleep or wake your pal',{x:80,y:175}]]){
+  const placed=installed.find(v=>v.item.interaction===action),point=placed?{x:placed.point.x+12,y:placed.point.y+20}:fallback;
+  const b=button(label,()=>approach(action,point),point,placed?null:action);if(placed)b.classList.add('placed-object');targets.push(b);
+ }
+ for(const mess of care.messes){const b=button('Clean up',()=>act('clean',mess.id),{x:mess.x,y:mess.y},'clean');targets.push(b)}
+ petButton=button(care.sleeping?'Wake your pal':'Pet your pal',()=>act(care.sleeping?'sleep':'pet'),{x:x+size/2,y:y+size/2});petButton.classList.add('pet-target');
+ positionObjects();
 }
-ui.querySelectorAll('button').forEach(b=>b.onclick=()=>act(b.dataset.care));
-function bounds(){
- const canvas=document.getElementById('room-art');if(!hooks?.compact&&canvas.dataset.expanded==='true'){const r=canvas.getBoundingClientRect(),ratio=r.width/canvas.width,scale=Number(canvas.dataset.worldScale)*ratio,origin=r.top+Number(canvas.dataset.worldY)*ratio;return {left:30,right:250,bottom:Math.max(136,Math.min(290,(ui.getBoundingClientRect().top-origin)/scale-62))}}
- return {left:30,right:250,bottom:136};
-}
-// A wider floor near the front, narrowing toward the sofa and TV.
-function floorPoint(px,py){const y=Math.max(103,Math.min(bounds().bottom,py)),depth=Math.min(33,y-103);return {x:Math.max(96-depth*2,Math.min(198+depth*1.55,px)),y}}
-function walk(px,py){reaction=0;const point=floorPoint(px-28,py-50);tx=point.x;ty=point.y;mode='Coming over!';next=performance.now()+Math.hypot(tx-x,ty-y)/28*1000+4000;mood.textContent=mode;}
-function tap(px,py){if(!active)return;const mess=care.messes.find(m=>Math.abs(px-m.x)<13&&Math.abs(py-m.y)<12);if(mess){act('clean',mess.id);return}if(px>=x&&px<=x+56&&py>=y&&py<=y+56){act('pet');return}walk(px,py);}
-document.querySelector('.room-stage').addEventListener('click',e=>{if(!active)return;const canvas=document.getElementById('room-art'),r=canvas.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;const ratio=canvas.width/r.width,scale=Number(canvas.dataset.worldScale);tap(((e.clientX-r.left)*ratio-Number(canvas.dataset.worldX))/scale,((e.clientY-r.top)*ratio-Number(canvas.dataset.worldY))/scale)});
-function pixel(ctx,pattern,px,py,color,scale=1){ctx.fillStyle=color;pattern.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')ctx.fillRect(Math.round(px+i*scale),Math.round(py+j*scale),scale,scale)}))}
-window.SGPalCare={sync(options){hooks=options;active=options.active;ui.hidden=!active||options.compact;
- if(owner!==options.owner){owner=options.owner;loaded=false;pending=null;care={affection:40,fullness:40,messes:[]};x=tx=147;y=ty=112;const identity=owner;options.api('care').then(v=>{if(owner===identity){care=v;loaded=true;update()}}).catch(()=>{if(owner===identity){loaded=true;update();mood.textContent='Care unavailable. Tap an action to retry.'}})}
- update();},tap,act,
- draw(ctx,drawSprite){
- if(!active){drawSprite(147,112,56);return}
- for(const m of care.messes)pixel(ctx,['00011000','00111100','01111110','11111111','11011011'],m.x-8,m.y-6,'#79513f',2);
- const moving=Math.abs(tx-x)+Math.abs(ty-y)>1,now=performance.now();
- const animation=now<reaction&&mode.startsWith('Loved')?'pet':now<reaction&&mode.startsWith('Nom')?'eat':moving?'walk':mode==='Playing with a ball'?'play':mode==='Watching the world outside'?'window':'idle';
- if(moving&&Math.abs(tx-x)>.3)facingLeft=tx<x;else if(animation==='window')facingLeft=false;
- ctx.fillStyle='#493f6230';ctx.fillRect(Math.round(x+12),Math.round(y+51),32,4);
- drawSprite(Math.round(x),Math.round(y),56,{state:animation,time:now,left:facingLeft,reduced:reduced.matches});
- if(animation==='play'){ctx.fillStyle='#c689b7';ctx.fillRect(Math.round(x+(facingLeft?3:53)+(reduced.matches?0:Math.sin(now/230)*5)),y+47,8,8);ctx.fillStyle='#fff0bc';ctx.fillRect(Math.round(x+(facingLeft?5:55)+(reduced.matches?0:Math.sin(now/230)*5)),y+48,3,3)}
- if(now<reaction&&mode.startsWith('Nom')){ctx.fillStyle='#b782aa';ctx.fillRect(x+31,y+45,15,7);ctx.fillStyle='#e5b86d';ctx.fillRect(x+32,y+43,13,3)}
- if(now<reaction&&mode.startsWith('Loved'))pixel(ctx,['0110110','1111111','1111111','0111110','0011100','0001000'],x+22,y-7-(reduced.matches?0:(now%900)/180),'#d66d95',2);
+function pointOnScreen(point){const c=document.getElementById('room-art'),r=c.getBoundingClientRect(),ratio=r.width/c.width,scale=Number(c.dataset.worldScale)*ratio;return {x:r.left+(Number(c.dataset.worldX)+point.x*Number(c.dataset.worldScale))*ratio,y:r.top+(Number(c.dataset.worldY)+point.y*Number(c.dataset.worldScale))*ratio,scale}}
+function positionObjects(){if(!active||!petButton)return;petButton.point={x:x+size/2,y:y+size/2};for(const b of [...targets,petButton]){const p=pointOnScreen(b.point);b.style.left=p.x+'px';b.style.top=p.y+'px';if(b===petButton){b.style.width=size*p.scale+'px';b.style.height=size*p.scale+'px'}}}
+function update(){ui.querySelector('#pal-love').value=care.affection;ui.querySelector('#pal-full').value=care.fullness;ui.querySelector('#pal-energy').value=care.energy;for(const b of objects.children)b.disabled=busy||!loaded;}
+function bounds(){const c=document.getElementById('room-art');if(!hooks?.compact&&c.dataset.expanded==='true'){const r=c.getBoundingClientRect(),ratio=r.width/c.width,scale=Number(c.dataset.worldScale)*ratio,origin=r.top+Number(c.dataset.worldY)*ratio;return {bottom:Math.max(120,Math.min(290,(document.getElementById('game-nav').getBoundingClientRect().top-origin)/scale-size-20))}}return {bottom:120}}
+function floorPoint(px,py){const yy=Math.max(96,Math.min(bounds().bottom,py)),depth=Math.min(33,yy-96);return {x:Math.max(86-depth*1.8,Math.min(190+depth*1.5,px)),y:yy}}
+function walk(px,py){if(care.sleeping){feedback('Tap the bed to wake');return}arrival=null;reaction=0;const p=floorPoint(px-size/2,py-size*.85);tx=p.x;ty=p.y;mode='walk';next=performance.now()+Math.hypot(tx-x,ty-y)/30*1000+4500}
+function approach(action,point){if(!active||busy||!loaded)return;if(action==='feed'&&care.fullness>75){feedback('Tummy full');return}if(care.sleeping&&action!=='sleep'){feedback('Tap the bed to wake');return}if(reduced.matches||action==='sleep'&&care.sleeping){act(action);return}const p=floorPoint(point.x-size/2,point.y-size*.65);tx=p.x;ty=p.y;mode='walk';arrival=action;next=performance.now()+30000}
+async function act(action,mess_id){if(!active||busy||!loaded)return;busy=true;update();const request=pending||{action,operation_id:crypto.randomUUID(),...(mess_id?{mess_id}:{})},identity=owner;
+ // Show a reaction immediately; only server responses change need meters.
+ if(action!=='tick'){mode=({pet:'pet',feed:'eat',play:'play',sleep:'sleep',clean:'clean'})[action];reaction=performance.now()+4500;tx=x;ty=y;arrival=null;next=reaction+2500}
+ try{const value=await hooks.api('care',request);if(identity!==owner)return;care=value;pending=null;if(request.action==='clean')feedback('All tidy');if(request.action==='sleep')mode=care.sleeping?'sleep':'idle';rebuild()}
+ catch(e){if(identity===owner){pending=request.action==='tick'?null:request;feedback('Not saved — tap again to retry')}}finally{busy=false;update()}}
+function tap(px,py){if(!active)return;const m=care.messes.find(v=>Math.abs(px-v.x)<16&&Math.abs(py-v.y)<16);if(m){act('clean',m.id);return}if(px>=x&&px<=x+size&&py>=y&&py<=y+size){act('pet');return}walk(px,py)}
+document.querySelector('.room-stage').addEventListener('click',e=>{if(!active)return;const c=document.getElementById('room-art'),r=c.getBoundingClientRect(),ratio=c.width/r.width,scale=Number(c.dataset.worldScale);tap(((e.clientX-r.left)*ratio-Number(c.dataset.worldX))/scale,((e.clientY-r.top)*ratio-Number(c.dataset.worldY))/scale)});
+function pixel(ctx,pattern,px,py,color,scale=2){ctx.fillStyle=color;pattern.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')ctx.fillRect(Math.round(px+i*scale),Math.round(py+j*scale),scale,scale)}))}
+let layout='';
+window.SGPalCare={sync(options){hooks=options;active=options.active;ui.hidden=objects.hidden=edit.hidden=!active||options.compact;if(!active)message.hidden=true;
+ const key=JSON.stringify(options.room);
+ if(owner!==options.owner){owner=options.owner;loaded=false;pending=null;care=defaults();x=tx=147;y=ty=112;arrival=null;layout='';const identity=owner;options.api('care').then(v=>{if(owner===identity){care=v;loaded=true;rebuild();update()}}).catch(()=>{if(owner===identity){loaded=true;feedback('Care unavailable — try again');update()}})}
+ if(layout!==key||!petButton){layout=key;rebuild()}update();if(active&&loaded){try{if(!localStorage.getItem('sgpal-room-hint-v2')){feedback('Tap your pal ♡ · Bowl feeds · Ball plays');localStorage.setItem('sgpal-room-hint-v2','1')}}catch(_){}}},tap,act,
+ draw(ctx,drawSprite){if(!active){drawSprite(147,96,size);return}const now=performance.now(),moving=Math.hypot(tx-x,ty-y)>1;
+ const animation=care.sleeping?'sleep':now<reaction?mode:moving?'walk':mode==='window'?'window':'idle';if(moving)facingLeft=tx<x;
+ ctx.fillStyle='#493f6230';ctx.fillRect(x+12,y+size*.9,size-20,4);drawSprite(Math.round(x),Math.round(y),size,{state:animation,time:now,left:facingLeft,reduced:reduced.matches});
+ if(animation==='play'){ctx.fillStyle='#d58eb4';ctx.fillRect(x+size-4,y+size-12-(reduced.matches?0:Math.abs(Math.sin(now/180))*17),13,13)}
+ if(animation==='eat'){ctx.fillStyle='#91bea8';ctx.fillRect(x+size*.55,y+size-10,20,9);pixel(ctx,['101','010','101'],x+size*.75,y+size*.5,'#e6b365',2)}
+ if(animation==='pet')pixel(ctx,['0110110','1111111','1111111','0111110','0011100','0001000'],x+25,y-13-(reduced.matches?0:now%900/150),'#d66d95',3);
+ if(animation==='sleep'||care.energy<35||care.fullness<35||care.messes.length){ctx.fillStyle='#fff7e6';ctx.fillRect(x+size-15,y-12,30,22);ctx.fillStyle='#51436b';ctx.font='13px PalPixel';ctx.fillText(animation==='sleep'?'zz':care.energy<35?'z':care.fullness<35?'…':'!',x+size-12,y+4)}
  },inspect:()=>({x,y,tx,ty,mode,active,care})};
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.08,(now-last)/1000);if(now-last<60)return;last=now;
- if(!active||document.hidden)return;
- const boundsNow=bounds();tx=Math.max(boundsNow.left,Math.min(boundsNow.right,tx));x=Math.max(boundsNow.left,Math.min(boundsNow.right,x));ty=Math.min(boundsNow.bottom,ty);y=Math.min(boundsNow.bottom,y);
- if(now>next&&!reduced.matches){const choice=Math.random()<.65?0:Math.random()<.5?1:2;mode=['Taking a little stroll','Playing with a ball','Watching the world outside'][choice];const point=choice===2?floorPoint(198,103):floorPoint(30+Math.random()*220,105+Math.random()*(boundsNow.bottom-105));tx=point.x;ty=point.y;next=now+Math.hypot(tx-x,ty-y)/28*1000+3500+Math.random()*3000;mood.textContent=mode;}
- const d=Math.hypot(tx-x,ty-y),step=28*dt;if(d>0){x+=((tx-x)/d)*Math.min(step,d);y+=((ty-y)/d)*Math.min(step,d)}
- if(now>tick&&!pending){tick=now+15000;act('tick')}
- hooks.paint();
+function frame(now){requestAnimationFrame(frame);if(now-last<65)return;const dt=Math.min(.08,(now-last)/1000);last=now;if(!active||document.hidden)return;
+ const maxY=bounds().bottom;ty=Math.min(maxY,ty);y=Math.min(maxY,y);
+ if(care.sleeping){tx=x;ty=y;arrival=null}
+ else if(now>next&&!arrival&&!reduced.matches){const need=care.fullness<35?'feed':care.energy<35?'sleep':null;if(need){const b=targets.find(v=>v.getAttribute('aria-label').startsWith(need==='feed'?'Feed':'Sleep'));if(b){const p=floorPoint(b.point.x-size/2,b.point.y-size*.65);tx=p.x;ty=p.y}}else{const p=floorPoint(30+Math.random()*210,96+Math.random()*(maxY-96));tx=p.x;ty=p.y}mode='walk';next=now+Math.hypot(tx-x,ty-y)/30*1000+5000+Math.random()*5000}
+ const d=Math.hypot(tx-x,ty-y),step=30*dt;if(d>0){x+=(tx-x)/d*Math.min(step,d);y+=(ty-y)/d*Math.min(step,d)}if(d<1&&arrival&&!busy){const action=arrival;arrival=null;act(action)}
+ if(now>tick&&!pending){tick=now+30000;act('tick')}hooks.paint();positionObjects();
 }
 requestAnimationFrame(frame);
 })();
