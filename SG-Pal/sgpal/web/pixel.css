@@ -1,13 +1,13 @@
-/* A soft pixel skin. Geometry is crisp; reading text stays comfortably legible. */
+/* Soft, rounded controls around the pixel-art world. */
 @font-face{font-family:PalPixel;src:url('assets/Silkscreen-Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
 :root{--pixel-ink:#493d60;--pixel-paper:#fff9e8;--pixel-lilac:#d9c7ed;--pixel-purple:#a68ac8;--pixel-mint:#b8ddc5;--pixel-peach:#f3bfaa;--pixel-shadow:#78628f}
 body.browser-game{color:var(--pixel-ink);background:#e8d5bf}
-#browser-shell button,dialog button{font-family:PalPixel,ui-monospace,monospace;font-weight:400;font-size:12px;line-height:1.5;color:var(--pixel-ink);min-height:44px;border:3px solid var(--pixel-ink);background:#fff4da;border-radius:0;box-shadow:inset 3px 3px #fffdf2,inset -3px -3px #d6bfaa,0 3px 0 var(--pixel-shadow);padding:10px 12px;transition:background-color .12s;cursor:pointer}
+#browser-shell button,dialog button{font-family:PalPixel,ui-monospace,monospace;font-weight:400;font-size:12px;line-height:1.5;color:var(--pixel-ink);min-height:44px;border:3px solid var(--pixel-ink);background:#fff4da;border-radius:14px;box-shadow:inset 3px 3px #fffdf2,inset -3px -3px #d6bfaa,0 3px 0 var(--pixel-shadow);padding:10px 12px;transition:background-color .12s;cursor:pointer}
 #browser-shell button:hover,dialog button:hover{background:#f8d6c2;box-shadow:inset 3px 3px #fff4df,inset -3px -3px #d5aa9f,0 3px 0 var(--pixel-shadow)}
 #browser-shell button:active,dialog button:active{transform:translateY(2px);box-shadow:inset 2px 2px #d5bba7,inset -2px -2px #fff9e8,0 1px 0 var(--pixel-shadow)}
 #browser-shell button:disabled,dialog button:disabled{cursor:not-allowed;opacity:.6;transform:none}
 #browser-shell :focus-visible,dialog :focus-visible{outline:3px solid #76609a;outline-offset:4px;box-shadow:0 0 0 3px #fff9e8!important}
-.game-panel,dialog{background:var(--pixel-paper);color:var(--pixel-ink);border:4px solid var(--pixel-ink);box-shadow:4px 0 0 #c8aedc,-4px 0 0 #c8aedc,0 4px 0 #c8aedc,0 -4px 0 #c8aedc,7px 8px 0 #493d6066,inset 0 0 0 3px #eee0f2;padding:18px;scrollbar-color:#b39acb #f5ebf7}
+.game-panel,dialog{background:var(--pixel-paper);color:var(--pixel-ink);border:4px solid var(--pixel-ink);border-radius:22px;box-shadow:0 0 0 4px #c8aedc,0 7px 0 #493d6044,inset 0 0 0 3px #eee0f2;padding:18px;scrollbar-color:#b39acb #f5ebf7}
 .game-panel{width:min(520px,calc(100% - 32px));max-height:calc(var(--usable-height,100dvh) - 205px - env(safe-area-inset-top) - env(safe-area-inset-bottom));top:48%}
 .panel-top{margin:-18px -18px 16px;padding:8px 12px;background:var(--pixel-lilac);color:var(--pixel-ink);border-bottom:3px solid var(--pixel-ink);position:sticky;top:-18px;z-index:3;box-shadow:inset 0 3px #f5eaff}
 .panel-top .eyebrow{color:var(--pixel-ink);font:10px/1.6 PalPixel,monospace;letter-spacing:0;max-width:72%}.panel-top .eyebrow:before{content:'✦ ';color:#82649e}.panel-top button{font-size:10px!important;min-height:32px!important;box-shadow:inset 2px 2px #fff9e8,inset -2px -2px #c3b0cc!important}
@@ -24,10 +24,10 @@ body.browser-game{color:var(--pixel-ink);background:#e8d5bf}
 #game-actions button{flex:1 1 120px}#game-actions button.selected{background:var(--pixel-mint);box-shadow:inset 3px 3px #e5f7e8,inset -3px -3px #83aa94,0 3px var(--pixel-shadow)}
 #game-actions button.quiet{background:#eee3f4;box-shadow:inset 3px 3px #faf3ff,inset -3px -3px #c5b0d3,0 3px var(--pixel-shadow)}
 #panel-media .pal-portrait{width:96px;height:96px}#panel-media .item-art{width:104px;height:120px;background:repeating-linear-gradient(0deg,#f3e6f3 0 12px,#ecdef0 12px 24px);border:3px solid #b49bc9;box-shadow:3px 3px #d9c7ed}
-.scan-card,.reward-badge,.loading-note,.scan-reward-note,.scan-coin,.shop-receipt{border:2px solid #b49bc9;background:#f7eff9;box-shadow:3px 3px #e1d0e9;padding:14px;border-radius:0}
+.scan-card,.reward-badge,.loading-note,.scan-reward-note,.scan-coin,.shop-receipt{border:2px solid #b49bc9;background:#f7eff9;box-shadow:3px 3px #e1d0e9;padding:14px;border-radius:14px}
 .scan-card h3{color:#715785;font-size:12px;margin-bottom:8px}.scan-reward-note,.reward-badge{background:#e3f0df;border-color:#96b59c;box-shadow:3px 3px #d0e1ca}.scan-coin{background:#fff0c4;border-color:#c6aa73;box-shadow:3px 3px #ead6a7}.reward-badge strong{font:16px/1.5 PalPixel,monospace}
-.discovery-hint input,.dex-filters input,.dex-filters select,dialog input,dialog select{border:3px solid #9f87b4;border-radius:0;background:#fffdf4;padding:12px;color:var(--pixel-ink);font:16px/1.4 ui-monospace,monospace;box-shadow:inset 3px 3px #e7dbed;min-height:46px;max-width:100%;box-sizing:border-box}
-.discovery-hint{font-size:13px}.dex-filters{align-items:stretch}.dex-filters select{margin:0}.dex-card img{border-radius:0}.dex-card strong{font-size:12px}.dex-card span{font:12px/1.5 ui-monospace,monospace}
+.discovery-hint input,.dex-filters input,.dex-filters select,dialog input,dialog select{border:3px solid #9f87b4;border-radius:14px;background:#fffdf4;padding:12px;color:var(--pixel-ink);font:16px/1.4 ui-monospace,monospace;box-shadow:inset 3px 3px #e7dbed;min-height:46px;max-width:100%;box-sizing:border-box}
+.discovery-hint{font-size:13px}.dex-filters{align-items:stretch}.dex-filters select{margin:0}.dex-card img{border-radius:14px}.dex-card strong{font-size:12px}.dex-card span{font:12px/1.5 ui-monospace,monospace}
 #browser-shell .dex-card{gap:10px;padding:10px;background:#fff5df;border:3px solid #b49bc9;box-shadow:3px 3px #d8c4e4}
 #browser-shell[data-screen='11'] .game-panel,#browser-shell[data-screen='12'] .game-panel,#browser-shell[data-screen='13'] .game-panel{width:min(620px,calc(100% - 32px))}
 .shop-wallet{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:14px;border:3px solid #a78cbe;background:#eee3f6;box-shadow:inset 3px 3px #faf1ff,3px 3px #dfcaeb}
@@ -53,3 +53,12 @@ dialog::backdrop{background:#493d6088;backdrop-filter:blur(2px)}dialog{padding:2
 #pal-care[hidden]{display:none}
 .care-bars{display:flex;gap:14px;font-size:12px}.care-bars label{display:flex;flex-direction:column;gap:3px;flex:1}.care-bars meter{width:100%;height:12px;accent-color:#d482a8}#pal-hearts{color:#ba5585;letter-spacing:2px}#pal-mood{font-size:12px;margin:6px 0;min-height:16px}.care-actions{display:flex;gap:6px}.care-actions button{min-height:40px;flex:1;padding:6px;font-size:11px}#pal-care small{display:block;font-size:10px;line-height:1.5;margin-top:8px}
 @media(max-width:600px){#pal-care{bottom:112px;left:10px;width:calc(100% - 20px);padding:8px}.care-bars{font-size:10px}.care-bars label{flex-direction:row;align-items:center}.care-bars meter{width:45px}#pal-hearts{font-size:11px;letter-spacing:0}#pal-mood{margin:4px 0}.care-actions button{min-height:38px}#pal-care small{margin-top:4px}}
+
+/* Shared curves keep every control and text surface consistent. */
+.game-hud,#game-nav,#pal-care{border-radius:20px}
+.panel-top{border-radius:17px 17px 0 0}
+.shop-wallet,.home-note,#visit-banner{border-radius:16px}
+#key-hint,dialog code,.shop-tabs button{border-radius:12px}
+#panel-media .item-art,#panel-media canvas.placement-preview,#panel-media>img:not(.pal-portrait):not(.welcome-pal),#panel-media video{border-radius:14px}
+#browser-shell input,#browser-shell textarea,#browser-shell select,dialog textarea{border-radius:14px}
+#touch-nav button{border-radius:10px}
