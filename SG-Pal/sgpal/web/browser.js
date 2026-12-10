@@ -167,7 +167,7 @@ window.SGPalBrowser={render(data,controls){
   if(screen==='07'){
    $('panel-title').textContent='Your CultureDex';body='A growing collection of the things you notice. No checklist to finish.';
    const entries=data.dex||[],filters=node('div',undefined,'dex-filters'),search=node('input'),category=node('select'),grid=node('div',undefined,'dex-grid');
-   search.type='search';search.placeholder='Search your discoveries';search.setAttribute('aria-label','Search discoveries');
+   search.type='search';search.placeholder='Search discoveries';search.setAttribute('aria-label','Search discoveries');
    category.setAttribute('aria-label','Filter discovery category');
    for(const value of ['All categories',...new Set(entries.map(e=>e.category||e.track))]){const option=node('option',value);option.value=value;category.append(option)}
    const draw=()=>{grid.replaceChildren();const query=search.value.toLowerCase();const found=entries.filter(e=>(category.value==='All categories'||(e.category||e.track)===category.value)&&[e.title,e.summary,e.fact,e.singapore_context].join(' ').toLowerCase().includes(query));
