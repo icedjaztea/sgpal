@@ -20,6 +20,7 @@ function fitRoom(){
  const w=stage.clientWidth,h=stage.clientHeight;
  // Fit the entire room between the HUD and care tray, without portrait cropping.
  const canvas=$('room-art'),ratio=canvas.width/canvas.height;
+ if(canvas.dataset.expanded==='true'){art.style.width=w+'px';art.style.top=h/2+'px';art.style.left=w/2+'px';return}
  const tray=$('pal-care'),top=Math.min(90,h*.18),bottom=w>=1000?h-110:tray&&!tray.hidden?tray.getBoundingClientRect().top-18:h-110;
  const roomHeight=Math.max(100,bottom-top);
  art.style.width=Math.round(Math.min(w>=1000?w-370:w-24,roomHeight*ratio))+'px';
