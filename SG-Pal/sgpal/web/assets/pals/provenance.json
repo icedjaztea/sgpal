@@ -1,0 +1,30 @@
+{
+  "art_source": "host_image",
+  "art_route": "host-image_gen",
+  "motion_source": "code",
+  "motion_route": "canvas-runtime",
+  "video_generation": false,
+  "states": [
+    "idle",
+    "walk",
+    "pet",
+    "eat",
+    "play",
+    "window"
+  ],
+  "notes": "Code-driven transforms and facial patches over image-generated master stills. Walking is a stylized waddle, not a video-generated articulated gait. No paid video request was made.",
+  "assets": {
+    "merlion": {
+      "sha256": "5beec6e7d39d94e621b7d184e78a4643764e04c2ddce05506dd22a0343703255",
+      "master_source": "art/pals/merlion/master_rgba.png"
+    },
+    "otter": {
+      "sha256": "48d4c586bd53db1eacc386581041ecc448d243548711ec2dc86bcdad3af3f8f5",
+      "master_source": "art/pals/otter/master_rgba.png"
+    },
+    "mynah": {
+      "sha256": "a1bb29494a84f787179172dfc145fe39de38eb66f206a429d24689828553e7d8",
+      "master_source": "art/pals/mynah/master_rgba.png"
+    }
+  }
+}

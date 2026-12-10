@@ -95,7 +95,7 @@
   }
   window.SGPalStartup = {retry, message, failed};
   (async () => {
-    for (const source of ['friends.js', 'accounts.js', 'browser.js', 'care.js', 'app.js']) {
+    for (const source of ['friends.js', 'accounts.js', 'browser.js', 'pal-animation.js', 'care.js', 'app.js']) {
       await retry(() => new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = source;

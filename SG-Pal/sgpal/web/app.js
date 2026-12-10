@@ -43,7 +43,7 @@ function rail(options){const gap=4,w=Math.floor((304-gap*(options.length-1))/opt
 function row(label,y,fn,sub){button(label,12,y,296,30,fn);if(sub)text(sub,18,y+33,C.wood)}
 function sprite(species,x,y,size=64){const a=assets[species];if(a){const r=Math.min(size/a.width,size/a.height);const w=Math.round(a.width*r),h=Math.round(a.height*r);ctx.drawImage(a,x+Math.floor((size-w)/2),y+Math.floor((size-h)/2),w,h)}}
 function room(pal=true,arrangement=gallery?{}:saved.room){ctx.drawImage(assets.room,0,24,320,168);roomContents(pal,arrangement)}
-function roomContents(pal,arrangement){for(const [slotId,itemId] of Object.entries(arrangement||{})){const slot=roomSlots.find(s=>s.id===slotId),item=shopItems.find(i=>i.id===itemId);if(slot&&item){ctx.save();ctx.translate(slot.x,slot.y);ctx.scale(.6,.6);decoration(item.art,0,0);ctx.restore()}}if(pal){if(!gallery&&window.SGPalCare)window.SGPalCare.draw(ctx,(x,y,size)=>sprite(state().species,x,y,size));else sprite(state().species,147,112,56)}}
+function roomContents(pal,arrangement){for(const [slotId,itemId] of Object.entries(arrangement||{})){const slot=roomSlots.find(s=>s.id===slotId),item=shopItems.find(i=>i.id===itemId);if(slot&&item){ctx.save();ctx.translate(slot.x,slot.y);ctx.scale(.6,.6);decoration(item.art,0,0);ctx.restore()}}if(pal){if(!gallery&&window.SGPalCare)window.SGPalCare.draw(ctx,(x,y,size,pose)=>{const species=state().species,image=assets[species+'Animated'];if(image&&window.SGPalAnimation)window.SGPalAnimation.draw(ctx,image,species,x,y,size,pose||{state:'idle',time:0,reduced:true});else sprite(species,x,y,size)});else sprite(state().species,147,112,56)}}
 // Small original pixel decorations, shared by the shop cards and the room.
 function decoration(art,x,y){
  if(art==='plant'){symbol('plant',x,y);return}
@@ -464,7 +464,7 @@ window.addEventListener('sgpal:refresh',()=>refreshProgress(true));
 setInterval(()=>{if(!document.hidden&&['04','07','09','11','12','13'].includes(current))refreshProgress()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshProgress()});
 async function init(){
- resize();await Promise.all(['room','merlion','otter','mynah'].map(async key=>{assets[key]=await window.SGPalStartup.retry(()=>new Promise((resolve,reject)=>{const im=new Image();const timer=setTimeout(()=>{im.onload=im.onerror=null;reject(Error('Artwork timed out'))},10000);im.onload=()=>{clearTimeout(timer);resolve(im)};im.onerror=()=>{clearTimeout(timer);reject(Error('Artwork unavailable'))};im.src='assets/'+key+'.png'}))}));
+ resize();await Promise.all(['room','merlion','otter','mynah','merlionAnimated','otterAnimated','mynahAnimated'].map(async key=>{assets[key]=await window.SGPalStartup.retry(()=>new Promise((resolve,reject)=>{const im=new Image();const timer=setTimeout(()=>{im.onload=im.onerror=null;reject(Error('Artwork timed out'))},10000);im.onload=()=>{clearTimeout(timer);resolve(im)};im.onerror=()=>{clearTimeout(timer);reject(Error('Artwork unavailable'))};im.src=key.endsWith('Animated')?'assets/pals/'+key.replace('Animated','')+'.png':'assets/'+key+'.png'}))}));
  Object.values(screens).filter(s=>!s.id.startsWith('live-')).sort((a,b)=>(parseInt(a.id)||999)-(parseInt(b.id)||999)||a.id.localeCompare(b.id)).forEach(s=>{const op=document.createElement('option');op.value=s.id;op.textContent=s.id+' · '+s.title+' (phase '+s.phase+')';document.getElementById('scene').append(op)});
  ready=true;await loadSaved();
 }

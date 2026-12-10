@@ -432,3 +432,7 @@ All ten curated quests are available immediately in Quests, with no discovery pr
 At Home, your Pal wanders, plays with a ball and visits the window. Tap the floor to guide it within the visible walking area; tap the Pal (or Pet) for affection and a heart reaction. Free snacks fill its tummy, with a small mess appearing roughly 30–45 seconds after a meal. Tap a mess or use Clean up. Love, fullness and messes persist in each player’s `care.json`; care does not spend coins or change XP. Fullness falls one point per minute, without a progress penalty. Reduced-motion preferences disable automatic wandering and bouncing. Care pauses off-screen, and the room adapts its walking bounds to phone crops.
 
 Validation: care route tests cover retries, concurrent feeding, bounded meters, digestion, cleanup, persistence, adoption and player isolation.
+
+### Pal expressions and animation
+
+The Home renderer now uses the generated Merlion, Otter and Mynah masters with code-driven breathing/blinking, directional waddling, happy eyes and hearts when petted, chewing, playful bounces and a window-gazing lean. Play starts a local animation without changing rewards. Reduced-motion preferences suppress body motion. These are canvas poses and facial overlays, not generated video clips or articulated limb animation. Provenance is in `sgpal/web/assets/pals/provenance.json`.

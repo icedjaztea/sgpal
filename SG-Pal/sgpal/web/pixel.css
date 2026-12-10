@@ -62,3 +62,4 @@ dialog::backdrop{background:#493d6088;backdrop-filter:blur(2px)}dialog{padding:2
 #panel-media .item-art,#panel-media canvas.placement-preview,#panel-media>img:not(.pal-portrait):not(.welcome-pal),#panel-media video{border-radius:14px}
 #browser-shell input,#browser-shell textarea,#browser-shell select,dialog textarea{border-radius:14px}
 #touch-nav button{border-radius:10px}
+.care-actions{flex-wrap:wrap}.care-actions button{flex:1 1 65px;min-width:0}
