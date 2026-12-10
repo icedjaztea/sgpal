@@ -46,28 +46,8 @@ function row(label,y,fn,sub){button(label,12,y,296,30,fn);if(sub)text(sub,18,y+3
 function sprite(species,x,y,size=64){const a=assets[species];if(a){const r=Math.min(size/a.width,size/a.height);const w=Math.round(a.width*r),h=Math.round(a.height*r);ctx.drawImage(a,x+Math.floor((size-w)/2),y+Math.floor((size-h)/2),w,h)}}
 function room(pal=true,arrangement=gallery?{}:saved.room){ctx.drawImage(assets.room,0,24,320,168);roomContents(pal,arrangement)}
 function roomContents(pal,arrangement){for(const [slotId,itemId] of Object.entries(arrangement||{})){const slot=roomPosition(slotId),item=shopItems.find(i=>i.id===itemId);if(slot&&item){ctx.save();ctx.translate(slot.x,slot.y);ctx.scale(.6,.6);decoration(item.art,0,0);ctx.restore()}}if(pal){if(!gallery&&window.SGPalCare)window.SGPalCare.draw(ctx,(x,y,size,pose)=>{const species=state().species,image=assets[species+'Animated'];if(image&&window.SGPalAnimation)window.SGPalAnimation.draw(ctx,image,species,x,y,size,pose||{state:'idle',time:0,reduced:true});else sprite(species,x,y,size)});else sprite(state().species,147,112,56)}}
-// Small original pixel decorations, shared by the shop cards and the room.
-const decorationBase=C;
-function decoration(art,x,y){
- const [shape,edition]=art.split(':');art=shape;
- const colours={rose:['#e6a8bd','#b87091','#ffe0e9'],mint:['#9cc9b5','#609f8a','#e0fff1'],lavender:['#b9a1d7','#8a70b5','#eee0ff'],sky:['#9ec6e5','#5c94bc','#e1f3ff'],peach:['#f0b490','#d4896c','#fff0de'],lemon:['#e5d480','#b5a25e','#fffbd8'],midnight:['#8290bb','#525f8a','#d4ddf4']}[edition];
- const C=colours?{...decorationBase,terra:colours[0],jade:colours[1],gold:colours[0],cream:colours[2]}:decorationBase;
- if(art==='bed'){frame(x,y+25,38,24,C.wood);rect(x+3,y+26,32,15,C.terra);rect(x+4,y+27,11,8,C.cream);return}
- if(art==='bowl'){frame(x+2,y+30,34,15,C.jade);rect(x+5,y+27,28,6,C.gold);rect(x+5,y+40,28,5,C.cream);return}
- if(art==='ball'){frame(x+4,y+12,29,29,C.terra);rect(x+16,y+13,7,27,C.cream);rect(x+5,y+23,27,6,C.gold);return}
- if(art==='cactus'){rect(x+16,y+3,8,32,C.jade);rect(x+6,y+10,6,15,C.jade);rect(x+9,y+21,13,5,C.jade);rect(x+28,y+6,6,15,C.jade);rect(x+20,y+16,12,5,C.jade);frame(x+10,y+35,22,17,C.terra);return}
- if(art==='fern'){for(let i=0;i<4;i++){rect(x+4+i*3,y+10+i*7,15,4,C.jade);rect(x+19,y+6+i*7,15-i*2,4,C.jade)}rect(x+18,y+8,3,35,C.wood);frame(x+7,y+39,29,13,C.gold);return}
- if(art==='clock'){frame(x+4,y+8,31,31,C.wood);rect(x+7,y+11,25,25,C.cream);rect(x+18,y+15,3,12,C.ink);rect(x+19,y+24,9,3,C.ink);rect(x+8,y+41,23,4,C.wood);return}
- if(art==='plant'){rect(x+14,y+12,4,23,C.wood);rect(x+2,y+8,15,10,C.jade);rect(x+17,y,16,13,C.jade);frame(x+4,y+32,28,21,C.terra);return}
- const lilac=colours?.[0]||'#b9a1d7',pink=colours?.[1]||'#e6a8bd',mint=colours?.[2]||'#9cc9b5',dark='#51436b';
- if(art==='orchid'){rect(x+16,y+12,3,29,C.jade);rect(x+6,y+25,11,6,mint);rect(x+19,y+20,12,6,C.jade);for(const [a,b] of [[5,7],[19,1],[16,15]]){rect(x+a+3,y+b,9,15,lilac);rect(x+a,y+b+4,15,7,pink);rect(x+a+6,y+b+6,3,3,C.gold)}frame(x+8,y+37,23,15,lilac);rect(x+10,y+38,19,3,C.cream);return}
- if(art==='cloud'){rect(x+16,y+30,4,16,dark);rect(x+7,y+46,22,4,dark);frame(x+2,y+12,33,20,C.gold,dark);rect(x+8,y+6,21,24,C.cream);rect(x+4,y+16,29,13,C.cream);rect(x+10,y+2,14,12,C.cream);rect(x+10,y+19,3,3,dark);rect(x+24,y+19,3,3,dark);rect(x+16,y+24,5,2,pink);return}
- if(art==='books'){frame(x+1,y+35,34,11,lilac,dark);rect(x+8,y+38,24,5,C.cream);frame(x+5,y+23,29,11,mint,dark);rect(x+11,y+26,20,5,C.cream);frame(x+3,y+11,32,11,pink,dark);rect(x+10,y+14,22,5,C.cream);rect(x+23,y+13,4,11,C.gold);return}
- if(art==='star'){const rows=['000001100000','000011110000','111111111111','011111111110','001111111100','000111111000','001111111100','011110011110'];rows.forEach((r,j)=>[...r].forEach((v,i)=>{if(v==='1')rect(x+i*3,y+12+j*4,3,4,C.gold)}));rect(x+12,y+26,3,4,dark);rect(x+24,y+26,3,4,dark);rect(x+17,y+34,5,2,C.terra);return}
- if(art==='lantern'){rect(x+17,y,3,7,dark);frame(x+9,y+6,20,5,C.gold,dark);frame(x+4,y+11,30,29,pink,dark);rect(x+8,y+14,22,22,C.terra);rect(x+12,y+14,3,22,C.gold);rect(x+24,y+14,3,22,C.gold);frame(x+9,y+40,20,5,C.gold,dark);rect(x+17,y+45,3,7,C.gold);return}
- if(art==='cup'){frame(x+1,y+15,28,25,C.cream);frame(x+27,y+20,9,13,C.cream);rect(x+29,y+23,4,7,C.wood);rect(x+4,y+18,22,5,C.wood);rect(x-2,y+43,38,4,C.paper);return}
- frame(x,y+7,34,34,C.cream);frame(x+4,y+11,26,26,C.jade);rect(x+13,y+14,8,20,C.terra);rect(x+7,y+20,20,8,C.terra);rect(x+13,y+20,8,8,C.gold);rect(x+6,y+44,24,4,C.wood);
-}
+// One shared sprite source keeps cards and placed items visually identical.
+function decoration(art,x,y){window.SGPalShopArt.draw(ctx,art,x,y)}
 function symbol(type,x,y){if(type==='coin'){frame(x+2,y,12,16,C.gold);rect(x,y+3,16,10,C.gold);rect(x+6,y+4,3,8,C.wood)}else if(type==='xp'){rect(x+6,y,4,16,C.cream);rect(x,y+6,16,4,C.cream)}else if(type==='lock'){frame(x+4,y,10,9,C.paper);frame(x,y+7,18,13,C.muted);rect(x+8,y+11,2,5,C.ink)}else if(type==='tissue'){frame(x,y+12,64,28,C.jade);rect(x+24,y+5,22,16,C.cream);rect(x+30,y,12,8,C.cream);rect(x+6,y+28,52,3,C.paper)}else if(type==='plant'){rect(x+14,y+12,4,23,C.wood);rect(x+2,y+8,15,10,C.jade);rect(x+17,y,16,13,C.jade);frame(x+4,y+32,28,21,C.terra)}}
 function placeholderPhoto(x=20,y=40,w=280,h=116){frame(x,y,w,h,C.ink,C.wood);text('PHOTO AREA',x+Math.floor((w-118)/2),y+20,C.paper);text('NO SAMPLE PHOTO',x+Math.floor((w-178)/2),y+47,C.paper)}
 function register(id,title,phase,draw,meta){screens[id]={id,title,phase,draw,...meta};}
@@ -468,7 +448,7 @@ function renderBrowser(){
   openQuest(item){selectedEntry=item;detailPage=0;nav('live-quest')},
   chooseName(){nameIndex=(nameIndex+1)%names[candidate].length;render()},
   openDiscovery:openEntry,setHint:value=>{discoveryHint=value},
-  paintItem(target,art){const old=ctx;try{ctx=target.getContext('2d');ctx.imageSmoothingEnabled=false;decoration(art,8,2)}finally{ctx=old}}
+  paintItem(target,art){const old=ctx;try{ctx=target.getContext('2d');ctx.imageSmoothingEnabled=false;window.SGPalShopArt.draw(ctx,art,0,0,target.width,target.height)}finally{ctx=old}}
  });
 }
 function resize(){const top=canvas.getBoundingClientRect().top+scrollY;const byHeight=Math.floor((innerHeight-top-24)/240);document.documentElement.style.setProperty('--scale',String(Math.max(1,Math.min(3,Math.floor((innerWidth-60)/320),byHeight))))}
@@ -506,7 +486,7 @@ window.addEventListener('sgpal:refresh',()=>refreshProgress(true));
 setInterval(()=>{if(!document.hidden&&['04','07','09','11','12','13'].includes(current))refreshProgress()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshProgress()});
 async function init(){
- resize();await Promise.all(['room','room-expanded','merlion','otter','mynah','merlionAnimated','otterAnimated','mynahAnimated'].map(async key=>{assets[key]=await window.SGPalStartup.retry(()=>new Promise((resolve,reject)=>{const im=new Image();const timer=setTimeout(()=>{im.onload=im.onerror=null;reject(Error('Artwork timed out'))},10000);im.onload=()=>{clearTimeout(timer);resolve(im)};im.onerror=()=>{clearTimeout(timer);reject(Error('Artwork unavailable'))};im.src=key.endsWith('Animated')?'assets/pals/'+key.replace('Animated','')+'.png':'assets/'+key+'.png'}))}));
+ resize();await window.SGPalShopArt.ready;await Promise.all(['room','room-expanded','merlion','otter','mynah','merlionAnimated','otterAnimated','mynahAnimated'].map(async key=>{assets[key]=await window.SGPalStartup.retry(()=>new Promise((resolve,reject)=>{const im=new Image();const timer=setTimeout(()=>{im.onload=im.onerror=null;reject(Error('Artwork timed out'))},10000);im.onload=()=>{clearTimeout(timer);resolve(im)};im.onerror=()=>{clearTimeout(timer);reject(Error('Artwork unavailable'))};im.src=key.endsWith('Animated')?'assets/pals/'+key.replace('Animated','')+'.png':'assets/'+key+'.png'}))}));
  Object.values(screens).filter(s=>!s.id.startsWith('live-')).sort((a,b)=>(parseInt(a.id)||999)-(parseInt(b.id)||999)||a.id.localeCompare(b.id)).forEach(s=>{const op=document.createElement('option');op.value=s.id;op.textContent=s.id+' · '+s.title+' (phase '+s.phase+')';document.getElementById('scene').append(op)});
  ready=true;await loadSaved();
 }

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 2,
+  "provider": "openai",
+  "kind": "image",
+  "requestedModel": "codex-image_gen",
+  "status": "done",
+  "artSource": "host_image",
+  "fingerprint": "69597344ac087c1f49c797f71eb90e328e2a10f4b7cc0e9f8a481248caa088b2",
+  "estimate": {
+    "usd": 0.0,
+    "currency": "USD",
+    "pricesVersion": "none",
+    "items": [],
+    "basis": "adopted: the image was generated earlier in the user's own Codex thread; this tool made and counted no call"
+  },
+  "receipt": {
+    "startedAt": "2026-12-10T17:35:13.817Z",
+    "submittedAt": null,
+    "completedAt": "2026-12-10T17:35:13.817Z",
+    "wallMs": 0,
+    "providerMs": null,
+    "attempt": 1,
+    "purpose": "Fourteen room-matched shop props",
+    "toolVersion": "cli_media/0.7.0",
+    "outcomeCode": "adopted"
+  },
+  "adoption": {
+    "method": "codex-thread-folder",
+    "threadId": "01a25f66-0161-7221-b332-ae082a05a78b",
+    "source": "CODEX_HOME/generated_images/01a25f66-0161-7221-b332-ae082a05a78b/exec-3f0aed55-6dc5-499c-9b59-2546cf7cbd80.png",
+    "sourceSha256": "3f41a5a68311e803ce40d3c11b273f034f5a884ae262aa02e61e4bf9f8208195",
+    "sourceMtime": "2026-12-10T17:34:52Z"
+  },
+  "artifact": {
+    "path": "generated.png",
+    "sha256": "3f41a5a68311e803ce40d3c11b273f034f5a884ae262aa02e61e4bf9f8208195",
+    "bytes": 1494185,
+    "format": "PNG",
+    "size": [
+      1254,
+      1254
+    ]
+  }
+}

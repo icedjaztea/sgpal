@@ -108,3 +108,5 @@ input::placeholder,textarea::placeholder{font-family:PalPixel,monospace!importan
 #browser-shell .room-object{background:transparent;border:0;box-shadow:none;width:52px;height:48px}
 .room-object canvas{filter:drop-shadow(1px 2px 0 #54416144)}
 #browser-shell .room-object:hover{background:#fff5df66}
+
+.room-object canvas.care-prop{width:48px;height:48px;filter:none}
