@@ -119,3 +119,16 @@ input::placeholder,textarea::placeholder{font-family:PalPixel,monospace!importan
 #browser-shell .room-object{z-index:2}
 #browser-shell .room-object.pet-target{z-index:1;background:transparent}
 #browser-shell .room-object.pet-target:hover,#browser-shell .room-object.pet-target:active,#browser-shell .room-object.pet-target:disabled{background:transparent;box-shadow:none}
+
+#account-dialog{width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 48px);overflow-y:auto;box-sizing:border-box}
+#account-dialog section>button,#account-dialog form>button{display:block;width:100%;margin:10px 0;min-height:48px}
+#account-dialog p{font-size:11px;line-height:1.8}
+#account-dialog h3{font-size:13px;line-height:1.6}
+#account-dialog details{margin:16px 0;font-size:11px;line-height:1.8}
+#account-dialog #recovery-code{display:block;overflow-wrap:anywhere;user-select:all;font:11px/1.8 PalPixel,monospace;padding:12px;background:#f0e8f4;border-radius:12px}
+#account-save-status{padding:10px 12px;background:#d9eadd;border-radius:12px}
+#account-dialog #save-pal,#account-dialog #download-recovery{background:#b9dbc8}
+#account-dialog input:not([type=file]){box-sizing:border-box;width:100%;font-size:12px;min-height:48px;margin:10px 0}
+#account-dialog #key-help,#account-dialog #restore-help{font-size:9px;color:#655472}
+
+#account-save-status.save-unconfirmed{background:#f3d5c8;color:#702e28}

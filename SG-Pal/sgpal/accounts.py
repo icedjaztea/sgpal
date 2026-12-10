@@ -169,6 +169,18 @@ class Sessions:
             db.execute('UPDATE sessions SET subject=? WHERE hash=?',(subject,row['hash']))
         return code
 
+    def replace_recovery(self):
+        # Only an authenticated owner may replace their own recovery credential.
+        code = 'SGP-' + secrets.token_hex(32)
+        with self.db() as db:
+            row = self.row(db)
+            if not row['subject']:
+                raise HTTPException(409, 'Create a recovery key first.')
+            changed = db.execute('UPDATE recovery SET hash=? WHERE owner=?', (digest(code), row['owner']))
+            if changed.rowcount != 1:
+                raise HTTPException(409, 'Create a recovery key first.')
+        return code
+
     def restore(self, code, ip):
         now=time.time()
         error=None;token=None
@@ -241,6 +253,16 @@ def router(root):
     @api.post('/recovery/save')
     def save_recovery():
         return {'code':Sessions(root()).save_recovery()}
+
+    class ReplaceRecoveryBody(BaseModel):
+        model_config=ConfigDict(extra='forbid', strict=True)
+        confirmed: bool
+
+    @api.post('/recovery/replace')
+    def replace_recovery(body: ReplaceRecoveryBody):
+        if not body.confirmed:
+            raise HTTPException(422, 'Confirm replacing your old recovery key.')
+        return {'code': Sessions(root()).replace_recovery()}
 
     @api.post('/recovery/restore')
     def restore(body:RecoveryBody,request:Request,response:Response):

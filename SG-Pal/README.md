@@ -467,3 +467,11 @@ Home uses a 72-unit pal (previously 56), three need meters, and tappable bowl/ba
 Free shop cards claim immediately with a Place shortcut. Decorating uses the full room and a floating directional pad; confirmation returns home with a brief status. Six new silhouettes include a functional rattan bed, snack bowl and toy ball, plus cactus, fern and station clock. Placed care furniture replaces the corresponding starter object's interaction location. Inventory IDs and legacy slot/coordinate placements are preserved.
 
 Validation: 120 application tests, including legacy care migration, sleep recovery, idempotent bedtime, gentle long absences and renaming. Phone-sized UI checks cover adoption, bowl feeding, sleep, exploration, free claim and room placement.
+
+### Save and recover
+
+Settings now groups access under **Save & recover**, with autosave status and recovery readiness shown separately. Protect my Pal creates the same private recovery credential as before; Download key packages it in an SGPal JSON key file, and Copy code remains available. A recovery file grants access to the latest server save, not an independent backup. Recovery can import that file or accept an existing code, including from the adoption screen. Guest progress must be protected before switching, and the flow resumes recovery after the user acknowledges keeping the key.
+
+Signed-in owners can explicitly replace a lost key. POST /api/auth/recovery/replace requires confirmed=true and the existing owner/CSRF checks; only the hashed credential changes, leaving saves and active sessions intact. Old codes stop working after replacement. Keys never enter URLs or browser storage. The UI shows the issued key before any follow-up refresh and warns users to retain it before leaving. Downloads contain format, site, and code; imports validate type, size, code format, and origin before the user submits recovery.
+
+Validation: account/recovery tests cover key replacement, old-key rejection, guest and cross-owner rejection, CSRF, and preservation of progress. Phone browser verified protecting a guest, downloading a key, importing it and restoring the same Pal and needs.

@@ -72,3 +72,31 @@ def test_https_origin_cookie_and_csrf(clients,monkeypatch):
     assert c.post('/api/auth/recovery/save',headers={'Origin':'https://sgpal.example'}).status_code==200
     assert c.get('/api/state',headers={'Host':'evil.test'}).status_code==400
     assert c.get('/healthz').status_code==200
+
+
+def test_replace_key_preserves_progress_and_invalidates_only_old_key(clients):
+    a,b,path=clients
+    adopt(a);discover(a)
+    old=save(a)
+    before=a.get('/api/state').json()
+    assert a.post('/api/auth/recovery/replace',json={'confirmed':False}).status_code==422
+    assert a.post('/api/auth/recovery/replace',json={'confirmed':'true'}).status_code==422
+    assert a.post('/api/auth/recovery/replace',json={'confirmed':True},headers={'X-SGPal-CSRF':'wrong'}).status_code==403
+    result=a.post('/api/auth/recovery/replace',json={'confirmed':True})
+    assert result.status_code==200
+    new=result.json()['code'];assert new!=old
+    assert a.get('/api/state').json()==before
+    assert restore(b,old).status_code==401
+    assert restore(b,new).status_code==200
+    assert b.get('/api/state').json()==before
+    # Another active device remains signed in; keys are not stored in plaintext.
+    assert a.get('/api/auth/session').json()['signed_in']
+    assert new.encode() not in (path/'accounts.sqlite3').read_bytes()
+
+
+def test_guest_cannot_replace_key_or_choose_another_owner(clients):
+    a,b,path=clients;adopt(a);save(a)
+    assert b.post('/api/auth/recovery/replace',json={'confirmed':True}).status_code==409
+    owner=a.get('/api/auth/session').json()['owner_id']
+    assert b.post('/api/auth/recovery/replace',json={'confirmed':True,'owner':owner}).status_code==422
+    assert b.post('/api/auth/recovery/replace',json={'confirmed':True},headers={'X-SGPal-Owner':owner}).status_code==409

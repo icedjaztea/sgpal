@@ -112,7 +112,7 @@ window.SGPalBrowser={toast(text,place){let el=$('game-toast');if(!el){el=node('d
   const copy=$('panel-copy'),media=$('panel-media');copy.replaceChildren();media.replaceChildren();
   let body=data.body||[...new Set(data.lines)].map(readable).join(' ');
   if(screen==='01'){body='Meet a little companion. Discover everyday Singapore together, collect its stories, and make this BTO your own.';for(const species of ['merlion','otter','mynah'])media.append(picture(species,'welcome-pal'))}
-  if(screen==='02')body='';
+  if(screen==='02'){body='';const recover=node('button','Already have a Pal? Recover');recover.className='quiet';recover.onclick=()=>{window.SGPalAccount.open();};copy.append(recover)}
   if(['02confirm','03'].includes(screen)){media.append(picture(data.candidate));body='';copy.append(node('h3',data.name));const rename=node('button','Another name');rename.onclick=controls.chooseName;copy.append(rename)}
   if(screen==='04'){body='Your next story is just around the corner. Notice something local, learn its story, and bring a little joy back home.';const note=node('div',undefined,'home-note');note.append(node('span','YOUR JOURNEY'),node('strong',(saved.discoveries.length+(saved.local_finds||[]).length)+' '+(saved.discoveries.length+(saved.local_finds||[]).length===1?'discovery':'discoveries')+' · '+(saved.completed||[]).length+' '+((saved.completed||[]).length===1?'quest':'quests')+' completed'));copy.append(note)}
   if(screen==='live-quest'&&data.entry){$('panel-title').textContent=data.entry.title;}
@@ -211,7 +211,7 @@ window.SGPalBrowser={toast(text,place){let el=$('game-toast');if(!el){el=node('d
   actionBox.append(b);
  });
  actionBox.classList.toggle('pet-choices',screen==='02');
- $('browser-status').textContent=data.backend?'Progress saved on this server · private local play':'Browser-only preview · AI requires the server';
+ $('browser-status').textContent=data.backend?'Autosave on · Manage access in Save & recover':'Browser-only preview · AI requires the server';
  if(changed){$('game-panel').scrollTop=0;document.querySelector('.game-workspace').scrollTop=0;requestAnimationFrame(()=>{if(screen==='04')restoreToolbar();else $('game-actions button:not(:disabled)')?.focus({preventScroll:true})});if(screen==='live-reward'){$('game-panel').classList.remove('reward-arrival');void $('game-panel').offsetWidth;$('game-panel').classList.add('reward-arrival')}}
  else if(oldFocus!==undefined)actionBox.querySelector('[data-action="'+oldFocus+'"]')?.focus({preventScroll:true});
  previous=screen;requestAnimationFrame(fitRoom);
