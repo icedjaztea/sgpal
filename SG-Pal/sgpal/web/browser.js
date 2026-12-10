@@ -3,6 +3,14 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el};
+function explanation(card, observation){
+ const stack=node('div',undefined,'scan-cards');
+ for(const [label,value] of [['Spotted',observation||card.observation],['What you are looking at',card.summary],['Singapore connection',card.singapore_context],['Look closer',card.look_closer],['What is uncertain',card.uncertainty]]){
+  if(!value)continue;const section=node('section',undefined,'scan-card');section.append(node('h3',label),node('p',value));stack.append(section);
+ }
+ stack.append(node('p','AI explanation · '+card.confidence+' identification confidence · background information is not independently verified.','scan-reward-note'));
+ return stack;
+}
 const picture=(species,cls='pal-portrait')=>{const im=node('img',undefined,cls);im.src='assets/'+species+'.png';im.alt=species+' Pal';return im};
 const readable=text=>String(text).replace(/^[A-Z\s.,!?]+$/,s=>s.charAt(0)+s.slice(1).toLowerCase());
 let previous='',signature='',actions;
@@ -86,27 +94,39 @@ window.SGPalBrowser={render(data,controls){
   if(screen==='01'){body='Meet a little companion. Discover everyday Singapore together, collect its stories, and make this BTO your own.';for(const species of ['merlion','otter','mynah'])media.append(picture(species,'welcome-pal'))}
   if(screen==='02')body='A brave Merlion, a playful Otter, or a chatty Mynah. Who feels like your kind of neighbour?';
   if(['02confirm','03'].includes(screen)){media.append(picture(data.candidate));body=screen==='03'?'How about '+data.name+'? Keep this name, or try another suggestion.':'A little '+data.candidate+', ready for a big Singapore adventure.'}
-  if(screen==='04'){body='Your next story is just around the corner. Notice something local, learn its story, and bring a little joy back home.';const note=node('div',undefined,'home-note');note.append(node('span','YOUR JOURNEY'),node('strong',saved.discoveries.length+' '+(saved.discoveries.length===1?'discovery':'discoveries')+' · '+(saved.completed||[]).length+' '+((saved.completed||[]).length===1?'quest':'quests')+' completed'));copy.append(note)}
+  if(screen==='04'){body='Your next story is just around the corner. Notice something local, learn its story, and bring a little joy back home.';const note=node('div',undefined,'home-note');note.append(node('span','YOUR JOURNEY'),node('strong',(saved.discoveries.length+(saved.local_finds||[]).length)+' '+(saved.discoveries.length+(saved.local_finds||[]).length===1?'discovery':'discoveries')+' · '+(saved.completed||[]).length+' '+((saved.completed||[]).length===1?'quest':'quests')+' completed'));copy.append(note)}
   if(screen==='09')body='Pick any quest. No scan or purchase is required to start. Complete it in real life, then answer honestly for +25 XP and +10 Kopi Coins, once per quest.';
-  if(screen==='05')body='A kopi menu, a tray-return station, a familiar local ritual. Capture or upload a photo to discover its story. You choose when to send it to OpenAI.';
+  if(screen==='05')body='A tree, a building, your lunch, a bus stop or an everyday object. Photograph whatever catches your eye and learn something about it. You choose when to send it to OpenAI.';
   if(screen==='05error')body=data.lines.map(readable).join(' ')+' Camera access needs permission and HTTPS or device-local localhost. Upload a saved photo instead.';
   if(screen==='05live'&&data.stream){const v=node('video');v.autoplay=true;v.muted=true;v.playsInline=true;v.srcObject=data.stream;v.play().catch(()=>{});media.append(v);body='Frame the cultural item and capture when you’re ready.'}
   if(['05photo','live-photo'].includes(screen)&&data.photo){const im=node('img');im.src=data.photo.src;im.alt=screen==='live-photo'?'Your saved cultural discovery':'Photo ready for recognition';media.append(im)}
+  if(screen==='05photo'){const label=node('label','What would you like to learn about? (optional)','discovery-hint');const input=node('input');input.type='text';input.maxLength=240;input.value=data.hint||'';input.placeholder='e.g. the tree on the left';input.oninput=()=>controls.setHint(input.value);label.append(input);copy.append(label)}
   if(screen==='05photo')body='Happy with this photo? Analyse sends it to OpenAI. Each completed AI scan earns 1 Kopi Coin. New discoveries can earn a bonus.';
   if(['11','11confirm','live-commerce-result'].includes(screen)){const item=screen==='11'?data.shopItem:data.item;if(item){const art=node('canvas',undefined,'item-art');art.width=52;art.height=60;controls.paintItem(art,item.art);media.append(art);if(screen==='11'){const owned=saved.inventory.includes(item.id);body=item.description;copy.append(node('h3',item.title),node('p',item.price+' Kopi Coins','item-price'),node('p',owned?'Already yours. Find it in your inventory.':saved.coins<item.price?'You need '+(item.price-saved.coins)+' more coins.':'A little treat within reach.','ownership'))}}}
   if(screen==='live-quest-answer')body='This one is on trust. Choose “Yes, I did it” when you’ve actually finished. “Not yet” keeps it active, with no penalty and no proof needed.';
   if(screen==='live-reward'){const reward=data.result?.reward||{xp:0,coins:0};media.append(picture(saved.species));body=data.result.status==='duplicate'?'Already part of your story. No extra rewards were added.':data.result.kind==='complete'?'Quest complete — recorded as self-reported. Nicely done.':'A new Singapore story, saved to your CultureDex.';const badge=node('div',undefined,'reward-badge');badge.append(node('strong','+'+reward.xp+' Culture XP'),node('span','+'+reward.coins+' Kopi Coins'));copy.append(badge)}
   if(['live-candidate','live-uncertain'].includes(screen)){
-   const result=data.result||{},parts=(result.observation||'').split(' Singapore connection: ');
-   $('panel-title').textContent=result.discovery_title||data.entry?.title||(screen==='live-candidate'?'Nice find, neighbour!':'Your local lens');
-   const cards=node('div',undefined,'scan-cards');
-   for(const [label,content,icon] of [['Spotted',parts[0]||'Try a clearer photo.','◉'],['The Singapore connection',parts[1]||'Still figuring out the local connection.','✦']]){const card=node('section',undefined,'scan-card');card.append(node('h3',icon+' '+label),node('p',content));cards.append(card)}
-   if(result.scan_reward?.coins)cards.append(node('p','◈ +1 Kopi Coin — thanks for exploring!','scan-coin'));
-   const note=screen==='live-candidate'?'Looks right? Confirm to save it. New finds earn +10 XP and +5 Kopi Coins; repeat finds earn no extra reward.':'No discovery bonus yet. Try another angle or correct the suggestion.';
-   cards.append(node('p',note,'scan-reward-note'));copy.append(cards);body='';
+   const result=data.result||{},card=result.discovery;
+   $('panel-title').textContent=card?.title||result.discovery_title||data.entry?.title||'Your local lens';
+   const cards=card?explanation(card,result.observation):node('div',undefined,'scan-cards');
+   if(!card)cards.append(node('p',result.observation||'Try a clearer photo.'));
+   if(result.scan_reward?.coins)cards.append(node('p','+1 Kopi Coin for exploring.','scan-coin'));
+   cards.append(node('p',result.status==='insight'?'This identification is uncertain. Save a note to revisit later, with no discovery bonus.':screen==='live-candidate'?'Looks right? Save it to your CultureDex. New subjects earn +10 XP and +5 Kopi Coins.':'Try another angle or add a hint.','scan-reward-note'));
+   copy.append(cards);body='';
   }
+  if(screen==='live-story'&&data.entry?.summary){$('panel-title').textContent=data.entry.title;copy.append(explanation(data.entry));body=''}
   if(screen==='live-reward'&&data.result?.local_find)body=data.result.status==='duplicate'?'You’ve already collected this find. Keep exploring!':data.result.discovery_title+' joins your local finds. Shiok!';
-  if(screen==='07'&&(saved.local_finds||[]).length){const section=node('section',undefined,'scan-cards');section.append(node('h3','✦ Your local finds'));for(const find of saved.local_finds){const detail=node('details',undefined,'scan-card');detail.append(node('summary',find.title),node('p',find.observation));section.append(detail)}copy.append(section)}
+  if(screen==='07'){
+   $('panel-title').textContent='Your CultureDex';body='A growing collection of the things you notice. No checklist to finish.';
+   const entries=data.dex||[],filters=node('div',undefined,'dex-filters'),search=node('input'),category=node('select'),grid=node('div',undefined,'dex-grid');
+   search.type='search';search.placeholder='Search your discoveries';search.setAttribute('aria-label','Search discoveries');
+   category.setAttribute('aria-label','Filter discovery category');
+   for(const value of ['All categories',...new Set(entries.map(e=>e.category||e.track))]){const option=node('option',value);option.value=value;category.append(option)}
+   const draw=()=>{grid.replaceChildren();const query=search.value.toLowerCase();const found=entries.filter(e=>(category.value==='All categories'||(e.category||e.track)===category.value)&&[e.title,e.summary,e.fact,e.singapore_context].join(' ').toLowerCase().includes(query));
+    for(const entry of found){const card=node('button',undefined,'dex-card'),url=entry.record?.photo_url||saved.log?.[entry.id]?.photo_url;if(url){const im=node('img');im.src=url;im.alt='';im.loading='lazy';card.append(im)}card.append(node('strong',entry.title),node('span',(entry.category||entry.track)+(entry.confidence&&entry.confidence!=='high'?' · Uncertain note':'')));card.onclick=()=>controls.openDiscovery(entry);grid.append(card)}
+    if(!found.length)grid.append(node('p',entries.length?'No discoveries match. Try another search or category.':'Your first photo starts the collection.'));
+   };search.oninput=draw;category.onchange=draw;filters.append(search,category);copy.append(filters,grid);draw();
+  }
   if(screen==='help')body='Tap or click a choice to select it. Use Tab and Enter, or arrow keys to move through the game choices. Escape goes back. Compact mode also supports rotary turn and press.';
   copy.append(node('p',body,'story-copy'));
   if(screen==='live-working')copy.prepend(node('div','Saving / checking your request','loading-note'));
@@ -115,8 +135,9 @@ window.SGPalBrowser={render(data,controls){
  const oldFocus=document.activeElement?.dataset.action;
  const actionBox=$('game-actions');actionBox.replaceChildren();
  choices.forEach((choice,i)=>{
+  if(screen==='07'&&!['Scan','Back'].includes(choice.label))return;
   if(data.body&&['Read','Next'].includes(choice.label))return; // Browser text scrolls in full.
-  const label=screen==='live-candidate'&&choice.label==='Yes'?'Looks right — save it':screen==='live-candidate'&&choice.label==='Correct'?'Not quite…':screen==='01'&&choice.label==='Start'?'Play now':choice.label;const b=node('button',label);b.type='button';b.setAttribute('aria-label',label);b.dataset.action=String(i);b.disabled=!!choice.disabled;b.classList.toggle('selected',i===data.focus);b.classList.toggle('quiet',['Back','Home','Next','Prev','Retry'].includes(choice.label));
+  const label=screen==='live-candidate'&&choice.label==='Yes'?(data.result?.status==='insight'?'Save uncertain note':'Looks right — save it'):screen==='live-candidate'&&choice.label==='Correct'?'Not quite…':screen==='01'&&choice.label==='Start'?'Play now':choice.label;const b=node('button',label);b.type='button';b.setAttribute('aria-label',label);b.dataset.action=String(i);b.disabled=!!choice.disabled;b.classList.toggle('selected',i===data.focus);b.classList.toggle('quiet',['Back','Home','Next','Prev','Retry'].includes(choice.label));
   if(screen==='02'&&['merlion','otter','mynah'].includes(choice.label)){b.prepend(picture(choice.label,'choice-pal'));b.classList.add('pet-choice')}
   b.onclick=()=>controls.activate(i);
   b.onkeydown=e=>{if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(e.key)){e.preventDefault();const visible=[...actionBox.children].map(el=>Number(el.dataset.action)),at=visible.indexOf(i),step=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1;controls.select(visible[(at+step+visible.length)%visible.length]);actionBox.querySelector('[data-action="'+visible[(at+step+visible.length)%visible.length]+'"]').focus()}else if(e.key==='Escape'){e.preventDefault();controls.back()}};

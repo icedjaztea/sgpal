@@ -145,6 +145,11 @@ def recognise(photo, quest=None, correction=None):
                    {'type': 'input_text', 'text': json.dumps(context)},
                    {'type': 'input_image', 'image_url': 'data:image/jpeg;base64,' + base64.b64encode(photo).decode(), 'detail': 'high'}]}],
                'text': {'format': {'type': 'json_schema', 'name': 'culture_scan', 'strict': True, 'schema': schema}}}
+    return request_recognition(payload, parse_response)
+
+
+def request_recognition(payload, parser):
+    """One bounded request; each caller validates its structured result."""
     req = Request('https://api.openai.com/v1/responses', data=json.dumps(payload).encode(),
                   headers={'Authorization': 'Bearer ' + api_key(), 'Content-Type': 'application/json'})
     # Keep system/custom roots and add a bundled public CA set for Python
@@ -152,7 +157,7 @@ def recognise(photo, quest=None, correction=None):
     tls = ssl.create_default_context()
     tls.load_verify_locations(cafile=certifi.where())
     try:
-        with urlopen(req, timeout=35, context=tls) as res: return parse_response(json.load(res))
+        with urlopen(req, timeout=35, context=tls) as res: return parser(json.load(res))
     except HTTPError as exc:
         messages = {401: 'API key rejected. Re-run configure_key.py.', 403: 'API project lacks access.',
                     404: 'Model unavailable. Check model in config.json.',

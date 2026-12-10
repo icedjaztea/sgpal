@@ -25,7 +25,8 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from core import CULTURE, BY_ID, atomic_json, api_key, normalise, recognise
+from core import CULTURE, BY_ID, atomic_json, api_key, normalise
+from sgpal.discovery import recognise
 from sgpal.gameplay import GameStore, GameError, legacy_progress
 from sgpal.commerce import ITEMS, SLOTS
 
@@ -84,6 +85,7 @@ def read_state():
         raise HTTPException(503, "Progress could not be read. Existing file preserved.") from exc
     result = {**profile.model_dump(), "xp": progress["xp"], "coins": progress.get("coins", 0),
             "level": 1 + progress["xp"] // 50,
+            "discovery_cards": progress.get("discovery_cards", {}),
             "local_finds": progress.get("local_finds", []), "discoveries": list(progress["log"]), "log": progress["log"],
             "quests": list(BY_ID), "completed": progress["completed"],
             "active": progress["active"], "quest_details": progress.get("quest_details", {}), "inventory": progress.get("inventory", []), "room": progress.get("room", {})}
@@ -232,6 +234,7 @@ class OperationBody(BaseModel):
 
 
 class ScanBody(OperationBody):
+    hint: str = Field(default="", max_length=240)
     image: str = Field(min_length=1, max_length=8 * 1024 * 1024)
 
 
@@ -241,7 +244,8 @@ class VerifyBody(ScanBody):
 
 class CorrectionBody(OperationBody):
     source_operation_id: UUID
-    culture_id: str
+    culture_id: str | None = None
+    hint: str = Field(default="", max_length=240)
 
 
 class QuestBody(BaseModel):
@@ -299,7 +303,7 @@ def assess(store, oid, kind, photo, target=None, source=None):
     if cached:
         return {**cached, 'state': read_state()}
     try:
-        result = recognise(photo, None, BY_ID[target] if target else None)
+        result = recognise(photo, None, ({'hint': target[5:]} if target.startswith('hint:') else BY_ID[target]) if target else None)
         store.finish(oid, lease, result)
         outcome = store.operation(oid)
     except (sqlite3.Error, OSError):
@@ -315,15 +319,15 @@ def assess(store, oid, kind, photo, target=None, source=None):
 
 @app.post('/api/scan')
 def scan(body: ScanBody):
-    return assess(game_store(), str(body.operation_id), 'scan', photo_bytes(body.image))
+    return assess(game_store(), str(body.operation_id), 'scan', photo_bytes(body.image), 'hint:' + body.hint.strip() if body.hint.strip() else None)
 
 
 @app.post('/api/correct')
 def correct(body: CorrectionBody):
-    if body.culture_id not in BY_ID:
-        raise HTTPException(422, 'Unknown culture catalogue item.')
+    if (body.culture_id is not None and body.culture_id not in BY_ID) or (not body.culture_id and not body.hint.strip()):
+        raise HTTPException(422, 'Choose an item or add a photo hint.')
     store = game_store()
-    return assess(store, str(body.operation_id), 'scan', store.source_photo(str(body.source_operation_id)), body.culture_id, str(body.source_operation_id))
+    return assess(store, str(body.operation_id), 'scan', store.source_photo(str(body.source_operation_id)), 'hint:' + body.hint.strip() if body.hint.strip() else body.culture_id, str(body.source_operation_id))
 
 
 @app.post('/api/retry')

@@ -1,5 +1,27 @@
 > **Online Pi integration:** see [PI_ONLINE.md](PI_ONLINE.md). It displays the hosted game on the verified SPI LCD and keeps all player data on Render.
 
+## Open-ended photo discovery
+
+Browser photo discovery now explains visible subjects beyond the curated quest
+catalogue: food, nature, architecture, transport, signs and everyday objects.
+An optional photo hint helps choose the subject. Each result separates visible
+evidence, an explanation, Singapore context, a next observation and uncertainty.
+These are AI-generated explanations, not independently verified facts or proof of
+location. Existing quests, accounts, commerce and their rewards are unchanged.
+
+CultureDex combines curated discoveries and local finds, with photographs,
+search, category filters and saved explanations. Uncertain results may be saved
+as notes without a discovery bonus; the existing one-coin completed-scan reward
+remains. High-confidence new subjects retain the 10 XP / 5 coin bonus. Exact-photo
+and subject-key deduplication remain in place; AI subject keys are not a perfect
+semantic duplicate detector. Additive `discovery_cards` storage preserves existing
+saves. Old entries keep their original descriptions until a new subject is saved.
+
+Validation: `.venv/bin/python -m pytest tests -q` (98 tests), JavaScript syntax
+checks and a local browser walkthrough with simulated cards. Real-photo model
+accuracy and production deployment have not been verified for this update.
+
+
 > **Current online MVP:** use [Render deployment and recovery accounts](DEPLOY_RENDER.md). No Supabase or SMTP is needed. Older email setup below is legacy reference.
 
 # SG Pal · Kopi Sunset browser integration

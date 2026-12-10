@@ -41,3 +41,12 @@ body.kiosk dialog h2{font-size:14px;margin:4px 0}body.kiosk dialog button{font-s
 .scan-cards{display:grid;gap:12px}.scan-card{padding:12px 14px;background:#fff5df;border:2px solid #a66d51;box-shadow:3px 3px 0 #d8b590}.scan-card h3{font:700 15px ui-monospace,monospace;margin:0 0 8px;color:#82513c}.scan-card p{margin:0;line-height:1.5}.scan-reward-note{padding:10px;background:#dce7c9;border-left:4px solid #6f9e83;font-size:13px}
 
 .scan-coin{background:#e7ba62;border:2px solid #a66d51;padding:10px;font-weight:bold;margin:0}
+
+/* Open-ended discovery collection */
+.discovery-hint{display:grid;gap:8px;margin:12px 0;font-weight:600}
+.discovery-hint input,.dex-filters input,.dex-filters select{font:inherit;width:100%;min-width:0;padding:10px;border:1px solid #aa967b;border-radius:8px;background:#fff9ed;color:#29334a}
+.dex-filters{display:flex;gap:8px;margin:16px 0}.dex-filters>*{flex:1}
+.dex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.dex-card{display:flex;flex-direction:column;gap:8px;text-align:left;overflow:hidden;padding:12px;border:1px solid #aa967b;border-radius:12px;background:#fff9ed;color:#29334a;cursor:pointer}
+.dex-card img{width:100%;height:110px;object-fit:cover;border-radius:6px}.dex-card span{font-size:12px}.dex-card:focus-visible{outline:3px solid #6f9e83}
+@media(max-width:420px){.dex-filters{flex-direction:column}}

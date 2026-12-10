@@ -153,7 +153,14 @@ function readPage(title,body,backTo,extra=[]){
  base(title.slice(0,20),pages>1?(detailPage+1)+'/'+pages:'');lines(all.slice(detailPage*6,detailPage*6+6),16,38);
  rail([...(pages>1?[['Next',()=>{detailPage=(detailPage+1)%pages;render()}]]:[]),...extra,['Back',()=>nav(backTo)]]);
 }
-function openEntry(item){selectedEntry=item;detailPage=0;nav(saved.discoveries.includes(item.id)?'live-story':'08locked')}
+function dexEntries(){
+ const known=catalogue.filter(c=>saved.discoveries.includes(c.id)).map(c=>({...c,...saved.discovery_cards?.[c.id],id:c.id}));
+ const local=(saved.local_finds||[]).map(f=>({id:'local:'+f.item_key,title:f.title,fact:f.observation,track:'Everyday life',...saved.discovery_cards?.['local:'+f.item_key],record:{time:new Date(f.discovered_sgt).getTime()/1000,photo_url:f.photo_url,xp:f.item_key.startsWith('note-')?0:10,coins:f.item_key.startsWith('note-')?0:5}}));
+ return [...known,...local].sort((a,b)=>(entryRecord(b)?.time||0)-(entryRecord(a)?.time||0));
+}
+function entryRecord(item){return item?.record||saved.log?.[item?.id]}
+function discoveryText(card){return [card.observation,card.summary,card.singapore_context,'Look closer: '+card.look_closer,card.uncertainty,'AI explanation. Identification: '+card.confidence+'.'].filter(Boolean).join(' ')}
+function openEntry(item){selectedEntry=item;detailPage=0;nav(saved.discoveries.includes(item.id)||item.id.startsWith('local:')?'live-story':'08locked')}
 function pagedRows(title,entries,page,setPage,backTo){
  const pages=Math.max(1,Math.ceil(entries.length/4));page%=pages;base(title,(page+1)+'/'+pages);
  entries.slice(page*4,page*4+4).forEach(([label,fn],i)=>row(label,36+i*36,fn));
@@ -164,21 +171,21 @@ liveView('04menu',()=>{
  pagedRows('POCKET MENU',entries.map(([label,id])=>[label,()=>nav(id)]),menuPage,p=>menuPage=p,'04');
 });
 liveView('07',()=>{
- if(!saved.discoveries.length){base('CULTUREDEX','0/'+catalogue.length);lines(['YOUR STORY STARTS HERE.','SCAN A LOCAL DISCOVERY','TO FILL YOUR CULTUREDEX.'],16,61);rail([['Scan',()=>startScan()],['Back',()=>nav('04menu')]]);return}
- const entries=catalogue.map((item,i)=>['#'+String(i+1).padStart(3,'0')+' '+(saved.discoveries.includes(item.id)?item.title.toUpperCase():'???'),()=>openEntry(item)]);
- pagedRows('CULTUREDEX',entries,dexPage,p=>dexPage=p,'04menu');
+ const items=dexEntries();
+ if(!items.length){base('CULTUREDEX','0 FINDS');lines(['YOUR STORY STARTS HERE.','FOOD, NATURE, OBJECTS...','SCAN WHAT CATCHES YOUR EYE'],10,61);rail([['Scan',()=>startScan()],['Back',()=>nav('04menu')]]);return}
+ pagedRows('CULTUREDEX',items.map(item=>[item.title.slice(0,24),()=>openEntry(item)]),dexPage,p=>dexPage=p,'04menu');
 });
 register('live-story','Saved CultureDex story',1,()=>{
  const item=selectedEntry;if(!item){nav('07');return}
- readPage(item.title,item.fact,'07',[['Info',()=>nav('live-info')]]);
+ readPage(item.title,item.summary?discoveryText(item):item.fact,'07',[['Info',()=>nav('live-info')]]);
 },{});
 register('live-info','Saved discovery details',1,()=>{
- const item=selectedEntry,record=saved.log?.[item?.id];if(!record){nav('07');return}
+ const item=selectedEntry,record=entryRecord(item);if(!record){nav('07');return}
  base('DISCOVERY RECORD');
  const stamp=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Singapore',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(record.time*1000)).replace(',','');
- lines([stamp+' SGT','CULTURE XP: '+(record.xp||10),record.photo_url?'PHOTO SAVED ON DEVICE.':'LEGACY: NO PHOTO SAVED.','KOPI COINS: '+(record.coins||0)],10,48);
+ lines([stamp+' SGT','CULTURE XP: '+(record.xp??10),record.photo_url?'PHOTO SAVED ON DEVICE.':'LEGACY: NO PHOTO SAVED.','KOPI COINS: '+(record.coins||0)],10,48);
  if(record.photo_url)button('Photo',112,157,96,28,()=>showStoredPhoto(record.photo_url));
- rail([['Story',()=>nav('live-story')],['Quest',()=>{detailPage=0;nav('live-quest')}],['Back',()=>nav('07')]]);
+ rail([['Story',()=>nav('live-story')],...(item.quest?[['Quest',()=>{detailPage=0;nav('live-quest')}]]:[]),['Back',()=>nav('07')]]);
 },{});
 liveView('09',()=>{
  const entries=catalogue.map(item=>{
@@ -209,16 +216,17 @@ let photoPayload=null,activeRequest=null,gameResult=null,gameMessage='',gameBusy
 let pendingKey='sgpal-pending-operation-v1';
 let lastRequestStatus=0;
 const newId=()=>crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(Number(c)^crypto.getRandomValues(new Uint8Array(1))[0]&15>>Number(c)/4).toString(16));
-function startScan(){photo=null;photoPayload=null;activeRequest=null;nav('05')}
+let discoveryHint='';
+function startScan(){discoveryHint='';gameResult=null;photo=null;photoPayload=null;activeRequest=null;nav('05')}
 function rememberRequest(){try{localStorage.setItem(pendingKey,JSON.stringify({id:activeRequest.body.operation_id,path:activeRequest.path,revision:activeRequest.revision,...(['quests/answer','shop/purchase','room/place'].includes(activeRequest.path)?{body:activeRequest.body}:{})}))}catch(_){}}
 function forgetRequest(){try{localStorage.removeItem(pendingKey)}catch(_){}}
 function acceptResult(result){
  if(result.state)saved=result.state;gameResult=result;
  if(result.kind==='verify'&&!['verified','duplicate'].includes(result.status)){forgetRequest();selectedEntry=catalogue.find(c=>c.id===result.quest_id);nav('live-quest');return}
- if(result.culture_id)selectedEntry=catalogue.find(c=>c.id===result.culture_id)||null;
+ if(result.culture_id)selectedEntry=dexEntries().find(c=>c.id===(result.local_find?'local:'+result.discovery_key:result.culture_id))||catalogue.find(c=>c.id===result.culture_id)||null;
  detailPage=0;
  if(result.status==='pending'){gameMessage='Still checking. No reward is confirmed. Check status shortly.';nav('live-request-error');return}
- if(result.status==='candidate'){
+ if(['candidate','insight'].includes(result.status)){
   if(!photo&&result.photo_url){const im=new Image();im.onload=()=>{if(gameResult?.operation_id===result.operation_id){photo=im;if(current==='05photo')render()}};im.src=result.photo_url}
   nav('live-candidate');return
  }
@@ -238,9 +246,10 @@ async function runGameRequest(){
 }
 async function analysePhoto(){
  if(gameBusy)return;
- if(!photoPayload&&gameResult?.status==='candidate'){nav('live-candidate');return}
+ if(gameResult&&['candidate','insight'].includes(gameResult.status)&&discoveryHint.trim()){activeRequest={path:'correct',body:{operation_id:newId(),source_operation_id:gameResult.operation_id,hint:discoveryHint}};await runGameRequest();return}
+ if(!photoPayload&&['candidate','insight'].includes(gameResult?.status)){nav('live-candidate');return}
  if(!photoPayload){gameMessage='Choose a photo before analysis.';nav('live-request-error');return}
- activeRequest={path:'scan',body:{operation_id:newId(),image:photoPayload}};
+ activeRequest={path:'scan',body:{operation_id:newId(),image:photoPayload,hint:discoveryHint}};
  await runGameRequest();
 }
 async function retryRequest(){
@@ -307,10 +316,10 @@ liveView('05',()=>{
 liveView('05photo',()=>{base('REVIEW PHOTO');picture();text('ANALYSE SENDS TO OPENAI',16,169);rail([['Analyse',analysePhoto],['Retry',()=>startScan()],['Back',()=>nav('05')]])});
 register('live-working','Saving or checking',1,()=>{const answering=['quests/answer','shop/purchase','room/place'].includes(activeRequest?.path);base(answering?'SAVING YOUR CHOICE':'CHECKING PHOTO');sprite(saved.species,120,32,80);lines([answering?'WAITING FOR SAVE.':'WAITING FOR AI RESPONSE.','NO REWARD CONFIRMED.','BACK KEEPS REQUEST ID.'],16,121);rail([['Back',closeRequest]])},{});
 register('live-candidate','Confirm culture suggestion',1,()=>{
- gameRead('IS THIS RIGHT?',(selectedEntry?.title||gameResult.discovery_title||'Your find')+'. '+(selectedEntry?.fact||'')+' AI saw: '+gameResult.observation+(gameResult.scan_reward?.coins?' +1 KOPI COIN FOR SCANNING.':'')+' Confirm only if this matches your photo.',[['Yes',confirmDiscovery],['Correct',()=>{correctionPage=0;nav('live-correction')}],['Back',()=>nav('05photo')]]);
+ gameRead(gameResult.status==='insight'?'A POSSIBLE FIND':'IS THIS RIGHT?',gameResult.discovery?discoveryText(gameResult.discovery)+(gameResult.status==='insight'?' Save as an uncertain note, without a discovery bonus.':' Save this discovery?'):(selectedEntry?.title||gameResult.discovery_title||'Your find')+'. '+(selectedEntry?.fact||'')+' AI saw: '+gameResult.observation+(gameResult.scan_reward?.coins?' +1 KOPI COIN FOR SCANNING.':'')+' Confirm only if this matches your photo.',[['Yes',confirmDiscovery],['Correct',()=>{correctionPage=0;nav('live-correction')}],['Back',()=>nav('05photo')]]);
 },{});
 register('live-correction','Correct the suggestion',1,()=>{
- const entries=catalogue.map(c=>[c.title,()=>correctTo(c)]);
+ const entries=[['Add a photo hint',()=>nav('05photo')],...catalogue.map(c=>[c.title,()=>correctTo(c)])];
  pagedRows('CHECK ANOTHER ITEM',entries,correctionPage,p=>correctionPage=p,gameResult?.status==='candidate'?'live-candidate':'live-uncertain');
 },{});
 register('live-uncertain','Photo needs another look',1,()=>{
@@ -324,11 +333,11 @@ register('live-reward','Saved game result',1,()=>{
  base(gameResult.status==='duplicate'?'ALREADY RECORDED':quest?'QUEST COMPLETE!':'DISCOVERY SAVED!');
  sprite(saved.species,126,32,68);center((selectedEntry?.title||'SAVED').slice(0,24),111);
  frame(12,140,296,38,C.jade);text('+'+reward.xp+' XP / +'+reward.coins+' COINS',24,152);
- if(gameResult.local_find)rail([['Scan',startScan],['Home',goHome]]);else rail([['Dex',()=>{detailPage=0;nav('live-story')}],['Quest',()=>{detailPage=0;nav('live-quest')}],['Home',goHome]]);
+ if(gameResult.local_find)rail([['Dex',()=>{detailPage=0;nav('live-story')}],['Scan',startScan],['Home',goHome]]);else rail([['Dex',()=>{detailPage=0;nav('live-story')}],['Quest',()=>{detailPage=0;nav('live-quest')}],['Home',goHome]]);
 },{});
 register('live-photo','Your saved photograph',1,()=>{
  base('SAVED PHOTO');if(storedPhoto)photoImage(storedPhoto);else lines(['LOADING PHOTO...','BACK AND RETRY IF NEEDED.'],16,70);
- const record=saved.log[selectedEntry?.id];
+ const record=entryRecord(selectedEntry);
  if(record)text(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Singapore',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(record.time*1000)).replace(',','')+' SGT',10,167);
  rail([['Back',()=>nav('live-info')]]);
 },{});
@@ -397,9 +406,10 @@ function renderBrowser(){
   if(current==='live-placement'&&selectedDecor){const slots=roomSlots.filter(s=>selectedDecor.slots.includes(s.id)),slot=slots[slotIndex%slots.length];arrangement={...saved.room};for(const id of Object.keys(arrangement))if(arrangement[id]===selectedDecor.id)delete arrangement[id];if(slot)arrangement[slot.id]=selectedDecor.id}
   if(visiting){roomContents(false,visiting.room);sprite(visiting.species,147,112,56)}else roomContents(saved.adopted,arrangement);ctx.restore();
  }finally{ctx=original}
- window.SGPalBrowser.render({screen:current,title:screens[current].title,lines:browserLines,body:browserBody,choices:hits.map(({label,disabled})=>({label,disabled})),focus,saved,visiting,candidate,name:names[candidate][nameIndex],item:selectedDecor||shopItems[shopIndex%shopItems.length],shopItem:shopItems[shopIndex%shopItems.length],entry:selectedEntry,result:gameResult,photo:current==='live-photo'?storedPhoto:photo,stream,backend,busy:gameBusy||saving}, {
+ window.SGPalBrowser.render({screen:current,title:screens[current].title,lines:browserLines,body:browserBody,choices:hits.map(({label,disabled})=>({label,disabled})),focus,saved,visiting,candidate,name:names[candidate][nameIndex],item:selectedDecor||shopItems[shopIndex%shopItems.length],shopItem:shopItems[shopIndex%shopItems.length],entry:selectedEntry,dex:dexEntries(),hint:discoveryHint,result:gameResult,photo:current==='live-photo'?storedPhoto:photo,stream,backend,busy:gameBusy||saving}, {
   activate(i){focus=i;press()},select(i){focus=i;render()},
   navigate(id){if(saving)return;visiting=null;if(gameBusy)requestView++;gallery=false;id==='05'?startScan():nav(id)},back,
+  openDiscovery:openEntry,setHint:value=>{discoveryHint=value},
   paintItem(target,art){const old=ctx;try{ctx=target.getContext('2d');ctx.imageSmoothingEnabled=false;decoration(art,8,2)}finally{ctx=old}}
  });
 }

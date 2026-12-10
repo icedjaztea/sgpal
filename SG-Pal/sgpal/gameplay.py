@@ -14,6 +14,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from core import BY_ID, Store, digest
+from sgpal.discovery import validate_card
 from sgpal.commerce import BY_ITEM, BY_SLOT
 
 DISCOVERY_XP, DISCOVERY_COINS = 10, 5
@@ -73,6 +74,7 @@ class GameStore:
     def initialise(self):
         # Validate the original before creating any migration state.
         with self.connection() as db:
+            db.execute('CREATE TABLE IF NOT EXISTS discovery_cards (entry_id TEXT PRIMARY KEY, card TEXT NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS local_finds (item_key TEXT PRIMARY KEY, title TEXT NOT NULL, photo_id TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, observation TEXT NOT NULL, discovered_sgt TEXT NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
             version = db.execute("SELECT value FROM meta WHERE key='version'").fetchone()
@@ -222,7 +224,8 @@ class GameStore:
             for cid, detail in details.items():
                 detail['completion_method'] = ('self_reported' if cid in reported else 'photo_verified' if detail['evidence_url'] else 'legacy') if detail['completed'] else None
             return {'xp': wallet['xp'], 'coins': wallet['coins'], 'active': wallet['active'], 'log': log, 'completed': [r['culture_id'] for r in quests if r['completed']], 'quest_details': details,
-                    'local_finds': [dict(r) for r in db.execute('SELECT item_key,title,observation,discovered_sgt FROM local_finds ORDER BY discovered_sgt DESC')],
+                    'discovery_cards': {r['entry_id']: json.loads(r['card']) for r in db.execute('SELECT * FROM discovery_cards')},
+                    'local_finds': [dict(r) for r in db.execute("SELECT item_key,title,observation,discovered_sgt, '/api/photos/' || photo_id AS photo_url FROM local_finds ORDER BY discovered_sgt DESC")],
                     'inventory': [r['item_id'] for r in db.execute('SELECT item_id FROM inventory ORDER BY purchased_sgt,item_id')],
                     'room': {r['slot_id']: r['item_id'] for r in db.execute('SELECT * FROM room')}}
 
@@ -277,7 +280,7 @@ class GameStore:
                     raise GameError(409, 'Take a new evidence photo; this is the discovery photo again.')
             if source:
                 previous = db.execute('SELECT * FROM operations WHERE id=?', (source,)).fetchone()
-                if not previous or previous['kind'] != 'scan' or previous['status'] not in ('candidate', 'uncertain', 'rejected'):
+                if not previous or previous['kind'] != 'scan' or previous['status'] not in ('candidate', 'insight', 'uncertain', 'rejected'):
                     raise GameError(409, 'This suggestion can no longer be corrected. Take a new photo.')
                 db.execute("UPDATE operations SET status='rejected' WHERE id=?", (source,))
             pid = str(uuid.uuid4())
@@ -323,6 +326,19 @@ class GameStore:
                     self.reward(db, 'scan:'+oid, 0, 1)
                     payload['scan_reward'] = {'xp':0, 'coins':1}
                 status = 'candidate' if (high or (local and not row['target'])) and (not row['target'] or row['target'] == cid) else 'uncertain'
+                if result.get('discovery') is not None:
+                    card = validate_card(result['discovery'])
+                    card.update(confidence=result['confidence'], observation=result['observation'], source='AI explanation')
+                    confident = result['confidence'] == 'high'
+                    if row['target'] and not row['target'].startswith('hint:') and row['target'] != cid:
+                        confident = False
+                        card['confidence'] = 'medium'
+                    if not confident or cid == 'unknown':
+                        key = ('note-' if not confident else '') + card['subject_key']
+                        payload.update(culture_id='unknown', local_find=True, discovery_key=key, discovery_title=card['title'])
+                    payload['discovery'] = card
+                    status = 'candidate' if confident else 'insight'
+
             else:
                 status = 'rejected'
                 if high and result['verified'] and cid == row['target']:
@@ -353,7 +369,7 @@ class GameStore:
                 raise GameError(404, 'Suggestion not found.')
             if row['status'] in ('confirmed', 'duplicate'):
                 return self.operation_result(row)
-            if row['status'] != 'candidate':
+            if row['status'] not in ('candidate', 'insight'):
                 raise GameError(409, 'Only a confident, recognised suggestion can be confirmed.')
             payload = json.loads(row['result'])
             cid = payload['culture_id']
@@ -362,8 +378,12 @@ class GameStore:
                 already = db.execute('SELECT 1 FROM discoveries WHERE hash=?', (photo['hash'],)).fetchone()
                 fresh = not already and db.execute('INSERT OR IGNORE INTO local_finds VALUES(?,?,?,?,?,?)', (payload['discovery_key'],payload['discovery_title'],photo['id'],photo['hash'],payload['observation'],photo['received_sgt'])).rowcount
                 status = 'confirmed' if fresh else 'duplicate'
-                payload['reward'] = {'xp': DISCOVERY_XP if fresh else 0, 'coins': DISCOVERY_COINS if fresh else 0}
-                if fresh:self.reward(db, 'local:'+payload['discovery_key'], DISCOVERY_XP, DISCOVERY_COINS)
+                xp, coins = (DISCOVERY_XP, DISCOVERY_COINS) if row['status'] == 'candidate' else (0, 0)
+                payload['reward'] = {'xp': xp if fresh else 0, 'coins': coins if fresh else 0}
+                if fresh:
+                    self.reward(db, 'local:'+payload['discovery_key'], xp, coins)
+                    if payload.get('discovery'):
+                        db.execute('INSERT INTO discovery_cards VALUES(?,?)', ('local:'+payload['discovery_key'], json.dumps(payload['discovery'])))
                 db.execute('UPDATE operations SET status=?,result=? WHERE id=?', (status,json.dumps(payload),oid))
                 return {**payload, 'operation_id':oid, 'status':status, 'kind':'scan'}
             if cid not in BY_ID:
@@ -375,6 +395,8 @@ class GameStore:
             status = 'confirmed' if fresh else 'duplicate'
             payload['reward'] = {'xp': DISCOVERY_XP if fresh else 0, 'coins': DISCOVERY_COINS if fresh else 0}
             if fresh:
+                if payload.get('discovery'):
+                    db.execute('INSERT INTO discovery_cards VALUES(?,?)', (cid, json.dumps(payload['discovery'])))
                 db.execute('INSERT OR IGNORE INTO quests(culture_id) VALUES(?)', (cid,))
                 db.execute('UPDATE wallet SET active=CASE WHEN (SELECT completed FROM quests WHERE culture_id=?)=0 THEN ? ELSE active END WHERE id=1', (cid,cid))
                 self.reward(db, 'discovery:'+cid, DISCOVERY_XP, DISCOVERY_COINS)
