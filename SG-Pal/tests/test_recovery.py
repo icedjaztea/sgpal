@@ -16,7 +16,8 @@ def restore(c,code):return c.post('/api/auth/recovery/restore',json={'code':code
 
 def test_recovery_progress_isolation_and_friend_visit(clients):
     a,b,path=clients;adopt(a);found=discover(a);before=a.get('/api/state').json();code=save(a)
-    assert len(code)==68 and code.startswith('SGP-')
+    assert len(code)==23 and code.startswith('SGP-')
+    assert all(ch in accounts.RECOVERY_ALPHABET for ch in code[4:].replace('-',''))
     assert a.get('/api/state').json()==before
     assert a.get('/api/auth/session').json()['recovery_enabled']
     with accounts.Sessions(path).db() as db:
@@ -100,3 +101,29 @@ def test_guest_cannot_replace_key_or_choose_another_owner(clients):
     owner=a.get('/api/auth/session').json()['owner_id']
     assert b.post('/api/auth/recovery/replace',json={'confirmed':True,'owner':owner}).status_code==422
     assert b.post('/api/auth/recovery/replace',json={'confirmed':True},headers={'X-SGPal-Owner':owner}).status_code==409
+
+
+@pytest.mark.parametrize('style', ['lowercase', 'spaces', 'compact', 'no_prefix'])
+def test_short_key_tolerates_typing_formats(clients, style):
+    a,b,_=clients;adopt(a);code=save(a)
+    typed={'lowercase':code.lower(),'spaces':code.replace('-',' '),'compact':code.replace('-',''),'no_prefix':code[4:]}[style]
+    assert restore(b,typed).status_code==200
+    assert b.get('/api/state').json()==a.get('/api/state').json()
+
+
+def test_existing_long_key_still_restores(clients):
+    a,b,path=clients;adopt(a);save(a)
+    legacy='SGP-'+('a1b2c3d4'*8)
+    owner=a.get('/api/auth/session').json()['owner_id']
+    with accounts.Sessions(path).db() as db:
+        db.execute('UPDATE recovery SET hash=? WHERE owner=?',(accounts.digest(legacy),owner))
+    assert restore(b,legacy).status_code==200
+    assert b.get('/api/state').json()==a.get('/api/state').json()
+
+
+def test_typo_aliases_normalize_only_short_keys():
+    assert accounts.normalize_recovery_code('sgp oiii llll oooo 1111')=='SGP-0111-1111-0000-1111'
+
+
+def test_short_body_can_start_with_prefix_letters():
+    assert accounts.normalize_recovery_code('SGP00123456789AB')=='SGP-SGP0-0123-4567-89AB'

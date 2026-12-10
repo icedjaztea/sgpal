@@ -27,6 +27,29 @@ def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
 
+RECOVERY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+
+
+def new_recovery_code():
+    # 16 uniform base32 symbols = 80 random bits, plus durable restore rate limits.
+    raw = ''.join(secrets.choice(RECOVERY_ALPHABET) for _ in range(16))
+    return 'SGP-' + '-'.join(raw[i:i+4] for i in range(0,16,4))
+
+
+def normalize_recovery_code(code):
+    raw = ''.join(ch for ch in code.upper() if not ch.isspace() and ch != '-')
+    if len(raw) in (19,67) and raw.startswith('SGP'):
+        raw = raw[3:]
+    # Preserve the exact canonical form used by existing hashed long keys.
+    if len(raw) == 64 and all(ch in '0123456789ABCDEF' for ch in raw):
+        return 'SGP-' + raw.lower()
+    if len(raw) == 16:
+        raw = raw.translate(str.maketrans({'O':'0', 'I':'1', 'L':'1'}))
+        if all(ch in RECOVERY_ALPHABET for ch in raw):
+            return 'SGP-' + '-'.join(raw[i:i+4] for i in range(0,16,4))
+    return code.strip()
+
+
 class Provider:
     @property
     def ready(self):
@@ -155,9 +178,9 @@ class Sessions:
         return not row['subject'] and any((folder/name).exists() for name in ('profile.json','gameplay.sqlite3','progress.json'))
 
     def save_recovery(self):
-        # A random 256-bit bearer credential needs no password stretching. Only
+        # A random bearer credential needs no password stretching. Only
         # its SHA-256 digest is persisted; it never appears in URLs or logs.
-        code='SGP-'+secrets.token_hex(32)
+        code=new_recovery_code()
         with self.db() as db:
             row=self.row(db)
             if db.execute('SELECT 1 FROM recovery WHERE owner=?',(row['owner'],)).fetchone():
@@ -171,7 +194,7 @@ class Sessions:
 
     def replace_recovery(self):
         # Only an authenticated owner may replace their own recovery credential.
-        code = 'SGP-' + secrets.token_hex(32)
+        code = new_recovery_code()
         with self.db() as db:
             row = self.row(db)
             if not row['subject']:
@@ -191,7 +214,7 @@ class Sessions:
                 limit=db.execute('SELECT * FROM recovery_limits WHERE key=?',(key,)).fetchone()
                 if limit and limit['reset']>now and limit['failures']>=maximum:
                     raise HTTPException(429,'Too many failed attempts. Wait 15 minutes before trying again.')
-            found=db.execute('SELECT * FROM recovery WHERE hash=?',(digest(code.strip()),)).fetchone()
+            found=db.execute('SELECT * FROM recovery WHERE hash=?',(digest(normalize_recovery_code(code)),)).fetchone()
             if not found:
                 for key,_ in keys:
                     db.execute('INSERT INTO recovery_limits VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET failures=CASE WHEN reset>? THEN failures+1 ELSE 1 END, reset=CASE WHEN reset>? THEN reset ELSE excluded.reset END',(key,now+900,now,now))

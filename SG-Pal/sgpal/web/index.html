@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#29334a"><title>SG Pal · Kopi Sunset</title>
 <link rel="preload" href="assets/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="style.css?v=easy-recovery-1"><link rel="stylesheet" href="browser.css?v=easy-recovery-1"><link rel="stylesheet" href="pixel.css?v=easy-recovery-1"></head>
+<link rel="stylesheet" href="style.css?v=short-recovery-1"><link rel="stylesheet" href="browser.css?v=short-recovery-1"><link rel="stylesheet" href="pixel.css?v=short-recovery-1"></head>
 <body><main id="compact-shell">
 <header class="surround"><p class="eyebrow">SG PAL / KOPI SUNSET</p><h1>A little home.<br>A whole neighbourhood.</h1><p>Your Singapore companion · 320 × 240</p></header>
 <section class="device" aria-label="SG Pal handheld screen"><canvas width="320" height="240" id="screen" tabindex="0" aria-label="SG Pal screen"></canvas></section>
@@ -61,7 +61,7 @@
   <section id="guest-warning" hidden><h3>Keep this Pal first</h3><p>Create a key for your current Pal before switching. The two saves stay separate.</p><button id="guest-save" type="button">Protect this Pal &amp; continue</button><button id="guest-cancel" type="button">Stay here</button></section>
   <section id="replace-warning" hidden><h3>Replace your key?</h3><p>Your old code and key file will stop working. Your Pal and progress stay the same.</p><button id="replace-confirm" type="button">Replace key</button><button id="replace-cancel" type="button">Keep old key</button></section>
   <form id="restore-form" hidden><h3>Welcome back</h3><button id="import-recovery" type="button">Open key file</button><input id="recovery-file" type="file" accept=".json,.txt,application/json,text/plain" hidden>
-    <label for="recovery-input">Or paste your recovery code</label><input id="recovery-input" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="200" required>
+    <label for="recovery-input">Paste or type your recovery code</label><input id="recovery-input" type="password" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="SGP-XXXX-XXXX-XXXX-XXXX" maxlength="200" required>
     <p id="restore-help">Opens the latest saved progress. It doesn’t merge two Pals.</p><button type="submit">Recover my Pal</button><button id="restore-cancel" type="button">Back</button>
   </form>
   <p id="account-message" role="status"></p>
@@ -114,7 +114,7 @@
     for (const source of ['friends.js', 'accounts.js', 'browser.js', 'pal-animation.js', 'shop-art.js', 'care.js', 'app.js']) {
       await retry(() => new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = source + '?v=easy-recovery-1';
+        script.src = source + '?v=short-recovery-1';
         script.onload = resolve;
         script.onerror = () => { script.remove(); reject(Error('Script unavailable')); };
         document.body.append(script);
