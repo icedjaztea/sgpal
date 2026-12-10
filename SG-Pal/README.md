@@ -426,3 +426,9 @@ Each successfully completed, schema-valid AI scan now earns 1 Kopi Coin, includi
 
 ### Ten open quests
 All ten curated quests are available immediately in Quests, with no discovery prerequisite: chope etiquette, kopi ordering, tray return, kaya toast, hawker menus, MRT manners, shared HDB spaces, shophouse walkways, pasar malam, and Singlish. Each pays 25 XP and 10 Kopi Coins once after “Yes, I did it”; “Not yet” pays nothing. Schema 4 preserves existing quest completions, answer IDs, balances and photos while removing the discovery prerequisite. Completing a quest never fabricates a CultureDex discovery.
+
+### Companion care
+
+At Home, your Pal wanders, plays with a ball and visits the window. Tap the floor to guide it within the visible walking area; tap the Pal (or Pet) for affection and a heart reaction. Free snacks fill its tummy, with a small mess appearing roughly 30–45 seconds after a meal. Tap a mess or use Clean up. Love, fullness and messes persist in each player’s `care.json`; care does not spend coins or change XP. Fullness falls one point per minute, without a progress penalty. Reduced-motion preferences disable automatic wandering and bouncing. Care pauses off-screen, and the room adapts its walking bounds to phone crops.
+
+Validation: care route tests cover retries, concurrent feeding, bounded meters, digestion, cleanup, persistence, adoption and player isolation.

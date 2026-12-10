@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Request
 from filelock import FileLock, Timeout
-from sgpal import accounts, friends
+from sgpal import accounts, friends, care
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
@@ -400,6 +400,23 @@ def photo(photo_id: UUID):
     return Response(game_store().photo(str(photo_id)), media_type='image/jpeg', headers={
         'Cache-Control': 'private, no-store', 'Cross-Origin-Resource-Policy': 'same-origin',
         'X-Content-Type-Options': 'nosniff'})
+
+
+class CareBody(OperationBody):
+    action: Literal['pet', 'feed', 'clean', 'tick']
+    mess_id: UUID | None = None
+
+
+@app.get('/api/care')
+def care_state():
+    return care.read(data_dir())
+
+
+@app.post('/api/care')
+def care_action(body: CareBody):
+    if not read_profile().adopted:
+        raise HTTPException(409, 'Adopt your Pal first.')
+    return care.act(data_dir(), body.action, str(body.operation_id), str(body.mess_id) if body.mess_id else None)
 
 
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")

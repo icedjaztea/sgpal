@@ -47,3 +47,9 @@ dialog::backdrop{background:#493d6088;backdrop-filter:blur(2px)}dialog{padding:2
 @media(prefers-reduced-motion:reduce){#browser-shell *,dialog *{transition:none!important}}
 
 .shop-hint{font-size:11px;color:#7c638b;margin:14px 0 0}
+
+/* A small, reachable care tray; the room remains the main playground. */
+#pal-care{position:absolute;z-index:3;left:16px;bottom:125px;width:min(310px,calc(100% - 32px));padding:12px;background:#fff4dfed;border:3px solid #514468;box-shadow:4px 4px 0 #51446855;color:#514468}
+#pal-care[hidden]{display:none}
+.care-bars{display:flex;gap:14px;font-size:12px}.care-bars label{display:flex;flex-direction:column;gap:3px;flex:1}.care-bars meter{width:100%;height:12px;accent-color:#d482a8}#pal-hearts{color:#ba5585;letter-spacing:2px}#pal-mood{font-size:12px;margin:6px 0;min-height:16px}.care-actions{display:flex;gap:6px}.care-actions button{min-height:40px;flex:1;padding:6px;font-size:11px}#pal-care small{display:block;font-size:10px;line-height:1.5;margin-top:8px}
+@media(max-width:600px){#pal-care{bottom:112px;left:10px;width:calc(100% - 20px);padding:8px}.care-bars{font-size:10px}.care-bars label{flex-direction:row;align-items:center}.care-bars meter{width:45px}#pal-hearts{font-size:11px;letter-spacing:0}#pal-mood{margin:4px 0}.care-actions button{min-height:38px}#pal-care small{margin-top:4px}}
