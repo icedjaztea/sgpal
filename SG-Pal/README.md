@@ -449,3 +449,10 @@ At midnight Asia/Singapore, the shop selects 10 offers per category: two free an
 `GET /api/shop` supplies today's `items`, permanent `catalogue`, `day`, `refreshes_at` and room `slots`. Purchases include `shop_day`; the server rejects stale-day and unavailable offers without charging. Completed operation retries still return their original result after rotation. Inventory and room rendering use the permanent catalogue, so owned items remain usable off rotation. Existing IDs and placements are preserved.
 
 Validated with transaction regression tests, Singapore midnight rollover, free claims, daily-price charging, stale/unavailable offer rejection, and persistent placement after rotation. Phone-sized browser checks cover category browsing, free confirmation, claim and inventory.
+
+
+### Directional decoration controls
+
+Select an owned item in Inventory, nudge it with Up/Down/Left/Right, and press the centre tick to save. Back or Close discards the preview. Shop previews use the same controls without spending coins. Each step moves four logical pixels, bounded within the shared room area so placements remain visible on desktop and phone. Existing slot placements remain unchanged until moved.
+
+The placement API accepts integer `x`/`y` coordinates or a legacy `slot_id`, never both. Coordinates are validated server-side and stored as item-specific position keys in the existing room map. Ownership checks, revision protection and idempotent retries still apply. Moving one item does not replace another item, even when their positions overlap.

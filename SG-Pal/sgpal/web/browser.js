@@ -103,7 +103,7 @@ window.SGPalBrowser={render(data,controls){
  if(screen==='live-reward')titles[screen]=data.result?.status==='duplicate'?'Already part of your story.':data.result?.kind==='complete'?'Quest complete!':'Discovery saved!';
  if(screen==='live-commerce-result')titles[screen]=({purchased:'A little joy for home.',placed:'Looking more like home.',owned:'Already yours.',insufficient:'A few more coins…'})[data.result?.status]||data.title;
  $('panel-title').textContent=titles[screen]||data.title;
- const key=JSON.stringify([screen,data.shopDay,data.lines,data.body,saved,data.name,data.item,data.shopItem,data.result,data.photo?.src,!!data.stream]);
+ const key=JSON.stringify([screen,data.decorPosition,data.shopDay,data.lines,data.body,saved,data.name,data.item,data.shopItem,data.result,data.photo?.src,!!data.stream]);
  if(key!==signature){
   const copy=$('panel-copy'),media=$('panel-media');copy.replaceChildren();media.replaceChildren();
   let body=data.body||[...new Set(data.lines)].map(readable).join(' ');
@@ -134,16 +134,22 @@ window.SGPalBrowser={render(data,controls){
   }
   if(screen==='11confirm'&&data.item){
    const item=data.item,short=Math.max(0,item.price-saved.coins);$('panel-title').textContent=item.title;body=item.description;
-   const receipt=node('div',undefined,'shop-receipt');receipt.append(node('p',item.price===0?'Free today':item.price+' Kopi Coins','item-price'),node('p',short?'You need '+short+' more coins. Try a quest to earn some!':saved.coins+' in your pocket → '+(saved.coins-item.price)+' after buying.'),node('small','Fits: '+data.slots.filter(s=>item.slots.includes(s.id)).map(s=>s.title).join(' · ')));copy.append(receipt);
+   const receipt=node('div',undefined,'shop-receipt');receipt.append(node('p',item.price===0?'Free today':item.price+' Kopi Coins','item-price'),node('p',short?'You need '+short+' more coins. Try a quest to earn some!':saved.coins+' in your pocket → '+(saved.coins-item.price)+' after buying.'),node('small','Move it around your room with the arrow controls.'));copy.append(receipt);
   }
   if(['live-placement','live-shop-preview'].includes(screen)){
-   media.replaceChildren();const scene=node('canvas',undefined,'placement-preview');controls.paintPreview(scene);scene.setAttribute('aria-label',data.item.title+' preview in the '+data.slot.title);media.append(scene);
-   const occupied=saved.room[data.slot.id],replaced=data.shop.find(i=>i.id===occupied);
-   body=data.item.title+' · '+data.slot.title+'. '+(screen==='live-shop-preview'?'Just trying it on. No coins spent.':'Choose a spot, then save when it feels right.')+(replaced&&replaced.id!==data.item.id?' Replaces '+replaced.title+' here; it stays in your inventory.':'');
+   media.replaceChildren();const scene=node('canvas',undefined,'placement-preview');controls.paintPreview(scene);scene.setAttribute('aria-label',data.item.title+' placement preview');media.append(scene);
+   body=data.item.title+' · Use the arrows to move it. '+(screen==='live-shop-preview'?'The centre button finishes your preview. No coins spent.':'Press the centre tick to save. Back cancels your changes.');
+   const pad=node('div',undefined,'decoration-pad');pad.setAttribute('role','group');pad.setAttribute('aria-label','Move decoration');
+   for(const [label,glyph,dx,dy,cell] of [['Up','↑',0,-1,'up'],['Left','←',-1,0,'left'],['Confirm position','✓',0,0,'confirm'],['Right','→',1,0,'right'],['Down','↓',0,1,'down']]){
+    const button=node('button',glyph);button.type='button';button.className='decor-'+cell;button.setAttribute('aria-label',label);button.disabled=!!data.busy;
+    button.onclick=()=>{if(cell==='confirm')controls.confirmDecor();else{controls.moveDecor(dx,dy);copy.querySelector('[aria-label="'+label+'"]').focus()}};
+    button.onkeydown=e=>{const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(move){e.preventDefault();controls.moveDecor(...move);copy.querySelector('[aria-label="'+label+'"]').focus()}};pad.append(button);
+   }copy.append(pad);
   }
+
   if(['12','13'].includes(screen)&&saved.inventory.length){
    body='Your collected treasures. Pick one to find its place at home.';const grid=node('div',undefined,'shop-grid');
-   for(const item of data.shop.filter(i=>saved.inventory.includes(i.id))){const card=node('button',undefined,'shop-card'),art=node('canvas',undefined,'shop-art');art.width=52;art.height=60;controls.paintItem(art,item.art);const placed=data.slots.find(s=>saved.room[s.id]===item.id);card.append(art,node('strong',item.title),node('span',placed?'At the '+placed.title.toLowerCase():'Ready to decorate','shop-status'));card.onclick=()=>controls.selectShopItem(item);grid.append(card)}copy.append(grid);
+   for(const item of data.shop.filter(i=>saved.inventory.includes(i.id))){const card=node('button',undefined,'shop-card'),art=node('canvas',undefined,'shop-art');art.width=52;art.height=60;controls.paintItem(art,item.art);const placed=data.slots.find(s=>saved.room[s.id]===item.id);card.append(art,node('strong',item.title),node('span',placed?'At the '+placed.title.toLowerCase():Object.values(saved.room).includes(item.id)?'Placed at home':'Ready to decorate','shop-status'));card.onclick=()=>controls.selectShopItem(item);grid.append(card)}copy.append(grid);
   }
   if(screen==='live-quest-answer')body='This one is on trust. Choose “Yes, I did it” when you’ve actually finished. “Not yet” keeps it active, with no penalty and no proof needed.';
   if(screen==='live-reward'){const reward=data.result?.reward||{xp:0,coins:0};media.append(picture(saved.species));body=data.result.status==='duplicate'?'Already part of your story. No extra rewards were added.':data.result.kind==='complete'?'Quest complete — recorded as self-reported. Nicely done.':'A new Singapore story, saved to your CultureDex.';const badge=node('div',undefined,'reward-badge');badge.append(node('strong','+'+reward.xp+' Culture XP'),node('span','+'+reward.coins+' Kopi Coins'));copy.append(badge)}
@@ -178,6 +184,7 @@ window.SGPalBrowser={render(data,controls){
  const actionBox=$('game-actions');actionBox.replaceChildren();
  choices.forEach((choice,i)=>{
   if(screen==='11'&&!['Back'].includes(choice.label))return;
+  if(['live-placement','live-shop-preview'].includes(screen)&&choice.label!=='Back')return;
   if(['12','13'].includes(screen)&&saved.inventory.length&&!['Shop','Back'].includes(choice.label))return;
   if(screen==='07'&&!['Scan','Back'].includes(choice.label))return;
   if(data.body&&['Read','Next'].includes(choice.label))return; // Browser text scrolls in full.

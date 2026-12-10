@@ -63,3 +63,8 @@ dialog::backdrop{background:#493d6088;backdrop-filter:blur(2px)}dialog{padding:2
 #browser-shell input,#browser-shell textarea,#browser-shell select,dialog textarea{border-radius:14px}
 #touch-nav button{border-radius:10px}
 .care-actions{flex-wrap:wrap}.care-actions button{flex:1 1 65px;min-width:0}
+
+/* Directional decoration placement: arrows surround a central save button. */
+.decoration-pad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,48px);gap:6px;justify-content:center;margin:12px auto}
+#browser-shell .decoration-pad button{font-size:28px;line-height:1;min-width:48px;min-height:48px;padding:4px;border-radius:16px}
+.decor-up{grid-area:1/2}.decor-left{grid-area:2/1}.decor-confirm{grid-area:2/2;background:#a9d4b5!important}.decor-right{grid-area:2/3}.decor-down{grid-area:3/2}

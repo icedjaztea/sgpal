@@ -376,7 +376,9 @@ class PurchaseBody(OperationBody):
 
 
 class PlacementBody(PurchaseBody):
-    slot_id: str
+    slot_id: str | None = None
+    x: int | None = Field(default=None, strict=True)
+    y: int | None = Field(default=None, strict=True)
 
 
 @app.post('/api/shop/purchase')
@@ -387,7 +389,7 @@ def purchase(body: PurchaseBody):
 
 @app.post('/api/room/place')
 def place(body: PlacementBody):
-    outcome = game_store().commerce(str(body.operation_id), 'place', body.item_id, body.slot_id)
+    outcome = game_store().commerce(str(body.operation_id), 'place', body.item_id, body.slot_id, x=body.x, y=body.y)
     return {**outcome, 'state': read_state()}
 
 

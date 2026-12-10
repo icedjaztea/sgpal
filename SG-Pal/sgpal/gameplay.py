@@ -143,12 +143,19 @@ class GameStore:
         for cid in BY_ID:db.execute('INSERT OR IGNORE INTO quests(culture_id) VALUES(?)',(cid,))
         db.execute("UPDATE meta SET value='4' WHERE key='version'")
 
-    def commerce(self, oid, kind, item_id, slot_id=None, shop_day=None):
+    def commerce(self, oid, kind, item_id, slot_id=None, shop_day=None, x=None, y=None):
         if kind not in ('purchase', 'place') or item_id not in BY_ITEM:
             raise GameError(422, 'Choose an available shop item.')
         item = BY_ITEM[item_id]
-        if kind == 'place' and (slot_id not in BY_SLOT or slot_id not in item['slots']):
-            raise GameError(422, 'Choose a compatible room slot.')
+        if kind == 'place':
+            if x is not None or y is not None:
+                if slot_id is not None or type(x) is not int or type(y) is not int or not (0 <= x <= 292 and 24 <= y <= 160):
+                    raise GameError(422, 'Choose a position inside the room.')
+                # Preserve the existing room map and old slots without migrating saves.
+                # An item-specific key permits overlapping decorations without replacing them.
+                slot_id = f'position:{x}:{y}:{item_id}'
+            elif slot_id not in BY_SLOT or slot_id not in item['slots']:
+                raise GameError(422, 'Choose a compatible room slot.')
         fingerprint = json.dumps([kind, item_id, slot_id])
         self.initialise()
         with self.connection() as db:
