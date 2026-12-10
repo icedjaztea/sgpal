@@ -67,20 +67,10 @@ with tempfile.TemporaryDirectory(prefix='sgpal-game-test-') as temp:
                 page.locator('#recovery-kept').click();page.wait_for_function('SGPalAccount.session.signed_in')
                 page.locator('#account-close').click()
             login(p,'alice@example.test');login(q,'bob@example.test')
-            for page in (p,q):page.locator('#game-nav [data-destination="16"]').click();page.locator('#friend-code-input').wait_for()
-            code=q.locator('#friends-content code').first.inner_text()
-            p.locator('#friend-code-input').fill(code);p.locator('#friends-content').get_by_role('button',name='Send request').click()
-            p.wait_for_function("document.querySelector('#friends-message').textContent==='Friend request sent.'")
-            q.locator('#friends-content').get_by_role('button',name='Refresh',exact=True).click();q.locator('#friends-content').get_by_role('button',name='Accept',exact=True).click()
-            q.wait_for_function("document.querySelector('#friends-message').textContent==='Friend request accepted.'")
-            p.locator('#friends-content').get_by_role('button',name='Refresh',exact=True).click();p.locator('#friends-content').get_by_role('button',name='Visit room').click()
-            p.locator('#visit-banner').wait_for(state='visible');assert not p.locator('#friends-dialog').is_visible()
-            assert 'Pip' in p.locator('#visit-label').inner_text()
-            p.screenshot(path=str(OUT/'immersive-visit.png'))
-            p.keyboard.press('Escape');assert not p.locator('#visit-banner').is_visible()
-            assert p.evaluate('SGPal.inspect().saved.coins')==5
+            for page in (p,q):
+                assert page.locator('#game-nav [data-destination="16"]').count()==0
             p.goto(url+'/?kiosk=1');screen(p,'04');bounds=p.locator('#screen').bounding_box();assert bounds['width']==320 and bounds['height']==240
             p.locator('#screen').focus();p.keyboard.press('ArrowRight');p.keyboard.press('Enter');screen(p,'05');p.keyboard.press('Escape');screen(p,'04')
             assert not errors,errors
-            browser.close();print('PASS: keyboard onboarding/navigation/Back/focus, saved discovery/reload and lost-response recovery (mock AI), desktop + phone scenes, real saved-room visit with real recovery auth, compact rendering/navigation. No physical devices tested.')
+            browser.close();print('PASS: keyboard onboarding/navigation/Back/focus, saved discovery/reload and lost-response recovery (mock AI), desktop + phone scenes, removed friend navigation with real recovery auth, compact rendering/navigation. No physical devices tested.')
     finally:proc.terminate();proc.wait(timeout=10)

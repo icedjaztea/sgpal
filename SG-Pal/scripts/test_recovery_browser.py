@@ -64,14 +64,12 @@ with tempfile.TemporaryDirectory(prefix='sgpal-recovery-test-') as temp:
             ac=api(p,'/api/friends')['data']['code'];cc=api(r,'/api/friends')['data']['code']
             assert api(r,'/api/auth/recovery/restore',{'code':ac})['status']==401
             assert api(r,'/api/friends/'+ac+'/room')['status']==403
-            assert api(p,'/api/friends',{'code':cc,'action':'request'})['status']==200
-            assert api(r,'/api/friends',{'code':ac,'action':'accept'})['status']==200
-            q.locator('#game-nav [data-destination="16"]').click()
-            q.get_by_role('button',name='Visit room',exact=True).click();q.locator('#visit-banner').wait_for(state='visible')
-            q.locator('#return-home').click();assert not q.locator('#visit-banner').is_visible()
+            assert api(p,'/api/friends',{'code':cc,'action':'request'})['status']==410
+            assert api(r,'/api/friends',{'code':ac,'action':'accept'})['status']==410
+            assert q.locator('#game-nav [data-destination="16"]').count()==0
             account(q);q.locator('#sign-out').click();screen(q,'01');assert not api(q,'/api/state')['data']['adopted']
             assert api(p,'/api/state')['data']==before
             assert not errors,errors
             browser.close()
-        print('PASS: real guest/save/restore across browser sessions, invalid/public codes, unsaved guest guard, friend visit/return, sign-out isolation and fresh-process persistence. No external auth, AI calls or physical devices.')
+        print('PASS: real guest/save/restore across browser sessions, invalid/public codes, unsaved guest guard, disabled friend creation, sign-out isolation and fresh-process persistence. No external auth, AI calls or physical devices.')
     finally:proc.terminate();proc.wait(timeout=10)

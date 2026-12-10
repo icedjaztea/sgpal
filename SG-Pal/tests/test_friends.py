@@ -13,12 +13,7 @@ def test_complete_flow_and_private_snapshot(clients):
     a,b,path=clients;adopt(a);adopt(b,'Pebble');login(a,path);login(b,path,'bob')
     ac,bc=code(a),code(b);assert ac!=bc and code(a)==ac
     room='/api/friends/'+bc+'/room';assert a.get(room).status_code==403
-    assert action(a,bc,'request').status_code==200
-    clear_rate(path);assert action(a,bc,'request').status_code==200
-    assert len(b.get('/api/friends').json()['incoming'])==1
-    assert a.get(room).status_code==403
-    assert action(a,bc,'accept').status_code==409
-    assert action(b,ac,'accept').status_code==200
+    seed_existing(a,b,path,'accepted')
     discover(b);b.post('/api/quests/answer',json=answer());b.post('/api/shop/purchase',json=request())
     b.post('/api/room/place',json=request(slot_id='window'))
     snapshots=[c.get('/api/state').json() for c in (a,b)]
@@ -33,16 +28,24 @@ def test_complete_flow_and_private_snapshot(clients):
     assert not b.get('/api/friends').json()['friends']
     assert action(a,bc,'remove').status_code==200
 
-def test_auth_self_decline_and_rate(clients):
+def seed_existing(a,b,path,status):
+    code(a);code(b)
+    owner=a.get('/api/auth/session').json()['owner_id']
+    other=b.get('/api/auth/session').json()['owner_id']
+    first,second=sorted((owner,other))
+    with accounts.Sessions(path).db() as db:
+        db.execute('INSERT INTO friendships VALUES(?,?,?,?)',(first,second,owner,status))
+
+
+def test_new_friendships_are_disabled_but_existing_requests_can_be_declined(clients):
     a,b,path=clients
     assert a.get('/api/friends').status_code==401
     assert action(a,'A'*12,'request').status_code==401
-    assert a.get('/api/friends/'+'A'*12+'/room').status_code==401
     login(a,path);login(b,path,'bob');ac,bc=code(a),code(b)
-    assert action(a,ac,'request').status_code==400
-    assert action(a,bc,'request').status_code==429
-    clear_rate(path);assert action(a,bc,'request').status_code==200
+    assert action(a,bc,'request').status_code==410
+    seed_existing(a,b,path,'pending')
+    assert action(b,ac,'accept').status_code==410
+    assert len(b.get('/api/friends').json()['incoming'])==1
     assert action(b,ac,'decline').status_code==200
     assert not a.get('/api/friends').json()['outgoing']
     assert a.get('/api/friends/'+bc+'/room').status_code==403
-    assert action(b,ac,'accept').status_code==409

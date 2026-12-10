@@ -114,3 +114,19 @@ def test_schema2_migration_preserves_all_game_progress(game):
     assert c.get('/api/state').json()==before
     assert c.get(before['log']['kopi']['photo_url']).status_code==200
     assert buy(c)['state']['coins']==8
+
+
+def test_expanded_shop_and_compatible_placement(game):
+    c,path=game
+    shop=c.get('/api/shop').json()
+    assert len(shop['items'])==8
+    assert len({item['category'] for item in shop['items']})==3
+    assert {slot['id'] for slot in shop['slots']}=={'window','door','shelf','nook'}
+    # Quests can fund the shop without an API key or photo recognition.
+    for cid in ['kopi','kaya','chope','hawker']:
+        assert c.post('/api/quests/answer',json=answer(cid)).status_code==200
+    result=buy(c,'cloud_lamp')
+    assert result['status']=='purchased' and result['state']['coins']==22
+    assert c.post('/api/room/place',json=request('cloud_lamp',slot_id='door')).status_code==422
+    assert c.post('/api/room/place',json=request('cloud_lamp',slot_id='shelf')).json()['status']=='placed'
+    assert GameStore(path).state()['room']['shelf']=='cloud_lamp'

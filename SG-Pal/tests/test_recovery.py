@@ -35,8 +35,8 @@ def test_recovery_progress_isolation_and_friend_visit(clients):
     ac=a.get('/api/friends').json()['code'];cc=c.get('/api/friends').json()['code']
     assert restore(c,ac).status_code==401
     assert c.get('/api/friends/'+ac+'/room').status_code==403
-    assert a.post('/api/friends',json={'code':cc,'action':'request'}).status_code==200
-    assert c.post('/api/friends',json={'code':ac,'action':'accept'}).status_code==200
+    from test_friends import seed_existing
+    seed_existing(a,c,path,'accepted')
     room=c.get('/api/friends/'+ac+'/room').json()
     assert room['name']=='Kaya' and 'email' not in room and 'coins' not in room
     assert b.get('/api/friends').json()['friends'][0]['code']==cc

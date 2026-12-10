@@ -1,5 +1,23 @@
 > **Online Pi integration:** see [PI_ONLINE.md](PI_ONLINE.md). It displays the hosted game on the verified SPI LCD and keeps all player data on Render.
 
+## Pixel shop and interface refresh
+
+The browser interface uses bundled SIL Open Font License Silkscreen headings,
+pastel pixel panels, original pixel navigation icons and touch-sized controls.
+The Kopi Shop has eight decorations in three categories, clear affordability,
+a read-only room preview before purchase, and direct placement after purchase.
+Inventory supports paging in compact mode. Four named spots are available;
+previous purchases and the existing window/door placements remain valid.
+
+New friend requests and acceptances return HTTP 410. The add-friend form and
+Friends navigation are removed. Existing relationships and their read/remove
+operations are preserved, so no player data is deleted by this update.
+
+Validation: 99 tests under `tests/`, JavaScript syntax checks, and a local browser
+walkthrough at desktop and 390 × 844 covering category selection, preview without
+spending, purchase, placement, reload, inventory and insufficient funds. No real
+money, AI calls or production player data were used for these checks.
+
 ## Open-ended photo discovery
 
 Browser photo discovery now explains visible subjects beyond the curated quest

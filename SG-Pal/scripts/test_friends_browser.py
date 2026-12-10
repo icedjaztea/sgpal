@@ -38,34 +38,12 @@ with tempfile.TemporaryDirectory(prefix='sgpal-game-test-') as temp:
             for label in ['Play now','mynah','Choose','Keep']:choose(q,label)
             q.wait_for_function('SGPal.inspect().saved.adopted')
             login(q,'bob@example.test')
-            p.locator('#game-nav [data-destination="16"]').click();q.locator('#game-nav [data-destination="16"]').click()
-            p.locator('#friend-code-input').wait_for();q.locator('#friend-code-input').wait_for()
-            bc=q.locator('#friends-content code').first.inner_text()
-            own=p.evaluate('SGPal.inspect().saved')
-            denied=p.evaluate("async code=>(await fetch('/api/friends/'+code+'/room')).status",bc)
-            assert denied==403
-            p.locator('#friend-code-input').fill(bc)
-            p.locator('#friends-content').get_by_role('button',name='Send request').click()
-            p.wait_for_function("document.querySelector('#friends-message').textContent==='Friend request sent.'")
-            q.locator('#friends-content').get_by_role('button',name='Refresh',exact=True).click()
-            q.locator('#friends-content').get_by_role('button',name='Accept',exact=True).click()
-            q.wait_for_function("document.querySelector('#friends-message').textContent==='Friend request accepted.'")
-            p.locator('#friends-content').get_by_role('button',name='Refresh',exact=True).click()
-            p.locator('#friends-content').get_by_role('button',name='Visit room').click()
-            p.locator('#visit-banner').wait_for(state='visible')
-            p.screenshot(path=str(OUT/'friends-desktop.png'))
-            assert p.evaluate('SGPal.inspect().saved')==own
-            p.locator('#return-home').click()
-            p.wait_for_function("SGPal.inspect().current==='04'")
-            q.locator('#friends-content').get_by_role('button',name='Visit room').click()
-            q.locator('#visit-banner').wait_for(state='visible')
-            q.screenshot(path=str(OUT/'friends-phone.png'))
+            for page in (p,q):
+                assert page.locator('#game-nav [data-destination="16"]').count()==0
+                assert page.locator('#friend-code-input').count()==0
+                assert page.get_by_role('button',name='Send request',exact=True).count()==0
             assert q.evaluate('document.documentElement.scrollWidth<=innerWidth')
-            p.locator('#game-nav [data-destination="16"]').click()
-            p.locator('#friends-content').get_by_role('button',name='Remove friend').click()
-            p.wait_for_function("document.querySelector('#friends-message').textContent.includes('revoked')")
-            assert p.evaluate("async code=>(await fetch('/api/friends/'+code+'/room')).status",bc)==403
             assert not errors,errors
             browser.close()
-            print('PASS: request, accept, saved-room visit, return, remove, denied non-friend/revoked access; desktop 1366x900 and phone 390x844. Real recovery auth, no physical phone.')
+            print('PASS: friend creation removed from navigation and forms; desktop 1366x900 and phone 390x844. Real recovery auth, no physical phone.')
     finally:proc.terminate();proc.wait(timeout=10)

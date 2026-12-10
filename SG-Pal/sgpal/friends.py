@@ -64,6 +64,9 @@ def router(root, profile_model):
 
     @api.post('')
     def change(body:Action):
+        if body.action in ('request', 'accept'):
+            with transaction():
+                raise HTTPException(410, 'Adding friends is no longer available.')
         # The rate-limit transaction commits even for invalid guesses/self requests.
         if body.action=='request':
             with transaction() as (db,owner):
