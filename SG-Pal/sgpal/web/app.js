@@ -61,7 +61,9 @@ async function api(path,body,revision=saved.revision){
 }
 function localPersist(next){localStorage.setItem('sgpal-ui-v1',JSON.stringify(next));saved=next}
 async function adopt(){
- if(gallery){nav('04');return}if(saving)return;saving=true;
+ if(gallery){nav('04');return}if(saving)return;
+ if(backend&&!window.SGPalAccount.session?.username){window.SGPalAccount.setupForAdoption(adopt);return}
+ saving=true;
  try{const body={species:candidate,name:names[candidate][nameIndex]};
   if(backend)saved=await api('adopt',body);else localPersist({...saved,...body,adopted:true});
   nav('04');

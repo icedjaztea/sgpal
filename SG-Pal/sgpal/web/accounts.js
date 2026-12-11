@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),dialog=$('account-dialog');
-let session=null,busy=false,continueRestore=false,saveStatus='Connecting…';
+let session=null,busy=false,continueRestore=false,onboardingDone=null,saveStatus='Connecting…';
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('sgpal-auth'):null;
 function clearAndReload(broadcast=true){
@@ -21,14 +21,14 @@ function clearPrivate(){
  for(const id of ['pin-new','pin-confirm','login-pin','login-username'])$(id).value='';
  $('recovery-code').textContent='';$('recovery-input').value='';$('recovery-file').value='';
  for(const detail of dialog.querySelectorAll('details'))detail.open=false;
- continueRestore=false;page();
+ continueRestore=false;onboardingDone=null;page();
 }
 function close(){if(busy)return;if(!$('recovery-issued').hidden){$('account-message').textContent='Keep your key first, then tap Done.';return}dialog.close()}
 $('account-close').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close()});dialog.addEventListener('close',clearPrivate);
 function display(){
  $('account-open').textContent='Save & recover';
  $('account-label').textContent=session?.username?'Username: '+session.username:session?.recovery_enabled?'Backup key enabled':'Set up your login';
- $('account-heading').textContent='Save & recover';
+ $('account-heading').textContent=onboardingDone?'Save your new Pal':'Save & recover';
  $('account-description').textContent=session?.username?'Progress saves automatically. Return with your username and PIN.':'Choose a short username and a 4-digit PIN to return on any device.';
  $('account-save-status').textContent=saveStatus;
  $('save-pal').hidden=false;$('save-pal').textContent=session?.username?'Change username / PIN':'Set username & PIN';
@@ -52,11 +52,13 @@ async function issue(replace=false){
  session={...session,signed_in:true,recovery_enabled:true};display();$('download-recovery').focus();
 }
 function open(recover=false){page();display();if(!dialog.open)dialog.showModal();run(async()=>{await boot();if(recover&&!session.unsaved_progress){page('pin-login');$('login-username').focus()}$('account-message').textContent=''})}
+async function finishOnboarding(){const done=onboardingDone;onboardingDone=null;dialog.close();if(done)await done()}
+function setupForAdoption(done){if(busy)return;onboardingDone=done;display();setupPin();if(!dialog.open)dialog.showModal();run(async()=>{await boot();$('account-message').textContent=''})}
 $('account-open').onclick=()=>open();
 function setupPin(){page('pin-setup');$('pin-username').value=session?.username||'';$('pin-new').value='';$('pin-confirm').value='';$('pin-username').focus()}
 $('save-pal').onclick=setupPin;$('guest-save').onclick=setupPin;
-$('pin-cancel').onclick=()=>{continueRestore=false;page()};
-$('pin-setup').onsubmit=e=>{e.preventDefault();run(async()=>{if($('pin-new').value!==$('pin-confirm').value)throw Error('The PINs do not match.');const out=await post('pin/save',{username:$('pin-username').value,pin:$('pin-new').value});$('pin-new').value='';$('pin-confirm').value='';session={...session,username:out.username,signed_in:true};display();if(!session.recovery_enabled){await issue()}else{const next=continueRestore;continueRestore=false;page(next?'pin-login':'recovery-home');$('account-message').textContent='Login saved.'}})};
+$('pin-cancel').onclick=()=>{if(onboardingDone){dialog.close();return}continueRestore=false;page()};
+$('pin-setup').onsubmit=e=>{e.preventDefault();run(async()=>{if($('pin-new').value!==$('pin-confirm').value)throw Error('The PINs do not match.');const out=await post('pin/save',{username:$('pin-username').value,pin:$('pin-new').value});$('pin-new').value='';$('pin-confirm').value='';session={...session,username:out.username,signed_in:true};display();if(!session.recovery_enabled){await issue()}else if(onboardingDone){await finishOnboarding()}else{const next=continueRestore;continueRestore=false;page(next?'pin-login':'recovery-home');$('account-message').textContent='Login saved.'}})};
 $('pin-login').onsubmit=e=>{e.preventDefault();run(async()=>{const pin=$('login-pin').value;$('login-pin').value='';await post('pin/restore',{username:$('login-username').value,pin});clearAndReload()})};
 $('legacy-restore').onclick=()=>{$('login-pin').value='';page('restore-form')};
 $('login-cancel').onclick=()=>{$('login-pin').value='';page()};
@@ -70,7 +72,7 @@ $('download-recovery').onclick=()=>{
 };
 $('recovery-kept').onclick=()=>run(async()=>{
  const restoreNext=continueRestore;await boot();$('recovery-code').textContent='';continueRestore=false;
- if(restoreNext){page('pin-login');$('login-username').focus()}else{page();dialog.close()}
+ if(onboardingDone){await finishOnboarding()}else if(restoreNext){page('pin-login');$('login-username').focus()}else{page();dialog.close()}
 });
 $('restore-open').onclick=()=>run(async()=>{
  await boot();if(session.unsaved_progress){continueRestore=true;page('guest-warning');$('guest-save').focus();return}
@@ -97,5 +99,5 @@ $('restore-form').onsubmit=e=>{e.preventDefault();run(async()=>{const code=$('re
 $('sign-out').onclick=()=>run(async()=>{await post('logout');clearAndReload()});
 $('refresh-progress').onclick=()=>window.dispatchEvent(new Event('sgpal:refresh'));
 window.addEventListener('sgpal:save-status',e=>{saveStatus=e.detail;const failed=/failed|not confirmed|unavailable/i.test(saveStatus);for(const id of ['save-status','account-save-status']){$(id).textContent=saveStatus;$(id).classList.toggle('save-unconfirmed',failed)}});
-window.SGPalAccount={boot,headers,open,changed:()=>clearAndReload(false),get session(){return session}};
+window.SGPalAccount={boot,headers,open,setupForAdoption,changed:()=>clearAndReload(false),get session(){return session}};
 })();
