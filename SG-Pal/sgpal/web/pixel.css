@@ -158,3 +158,12 @@ input::placeholder,textarea::placeholder{font-family:PalPixel,monospace!importan
 .game-hud #quests-open{font:20px PalPixel,monospace;min-height:38px;width:38px;padding:4px;background:var(--pixel-mint)}
 #quests-open[aria-pressed="true"]{box-shadow:inset 2px 2px #83aa94}
 @media(max-width:600px){.hud-actions{gap:5px}.game-hud{gap:6px}.game-hud #quests-open{width:34px;min-height:36px}}
+
+.scan-result-scene{display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:16px;width:100%;margin:4px 0 14px}
+.scan-pal{position:relative;text-align:center;align-self:center;min-width:0}
+.scan-pal-bubble{position:relative;background:#e3f0df;border:3px solid var(--pixel-ink);border-radius:16px;padding:10px 7px;margin:0;font:11px/1.5 PalPixel,monospace;box-shadow:2px 3px #bca9ce}
+.scan-pal-bubble:after{content:'';position:absolute;bottom:-8px;left:46%;width:10px;height:10px;background:#e3f0df;border-right:3px solid var(--pixel-ink);border-bottom:3px solid var(--pixel-ink);transform:rotate(45deg)}
+.scan-pal-sprite{display:block;width:100%;height:auto;image-rendering:pixelated}
+.scan-pal-sparks{position:absolute;bottom:6px;left:0;right:0;color:#a65279;font:17px PalPixel,monospace;pointer-events:none}
+#panel-media .scan-result-photo{width:100%;max-height:190px;object-fit:contain;background:#eee5f1;border:3px solid #a58db5;border-radius:14px}
+@media(max-width:600px){.scan-result-scene{grid-template-columns:94px minmax(0,1fr);gap:10px}.scan-pal-bubble{font-size:9px;padding:8px 4px}.scan-pal-sparks{font-size:12px}#panel-media .scan-result-photo{max-height:150px}}

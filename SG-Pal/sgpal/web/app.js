@@ -461,6 +461,7 @@ function renderBrowser(){
   completeQuest(item){if(gameBusy||saving||!catalogue.some(q=>q.id===item.id)||(saved.completed||[]).includes(item.id))return;selectedEntry=item;answerQuest(true)},
   chooseName(){nameIndex=(nameIndex+1)%names[candidate].length;render()},
   openDiscovery:openEntry,setHint:value=>{discoveryHint=value},
+  paintScanPal(target,time,reduced,uncertain){const paint=target.getContext('2d'),species=saved.species;paint.clearRect(0,0,target.width,target.height);window.SGPalAnimation.draw(paint,assets[species+'Animated'],species,12,18,136,{state:uncertain?'idle':'play',time,reduced})},
   paintItem(target,art){const old=ctx;try{ctx=target.getContext('2d');ctx.imageSmoothingEnabled=false;window.SGPalShopArt.draw(ctx,art,0,0,target.width,target.height)}finally{ctx=old}}
  });
 }

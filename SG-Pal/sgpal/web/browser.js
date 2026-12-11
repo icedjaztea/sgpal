@@ -9,6 +9,22 @@ function explanation(card){
  for(const [value,max] of [[card.summary,45],[card.singapore_context,30],[card.uncertainty,12]])if(value)stack.append(node('p',brief(value,max),'scan-summary'));
  return stack;
 }
+let scanPalFrame=0;
+function scanPal(data,controls){
+ const wrap=node('div',undefined,'scan-pal');
+ const uncertain=data.screen==='live-uncertain'||data.result?.status==='insight';
+ const bubble=node('p',uncertain?'Let’s look closer!':'Nice find!','scan-pal-bubble');
+ const canvas=node('canvas',undefined,'scan-pal-sprite');canvas.width=160;canvas.height=176;
+ canvas.setAttribute('role','img');canvas.setAttribute('aria-label',data.saved.name+(uncertain?' is curious':' is celebrating your find'));
+ const sparks=node('span','✦  ♡  ✦','scan-pal-sparks');sparks.setAttribute('aria-hidden','true');
+ wrap.append(bubble,canvas,sparks);
+ const start=performance.now(),motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const draw=now=>{if(!canvas.isConnected)return;const elapsed=now-start,reduced=motion.matches||elapsed>4200;
+ controls.paintScanPal(canvas,elapsed,reduced,uncertain);
+ if(!reduced&&!document.hidden)scanPalFrame=requestAnimationFrame(draw);
+ };
+ scanPalFrame=requestAnimationFrame(draw);return wrap;
+}
 const picture=(species,cls='pal-portrait')=>{const im=node('img',undefined,cls);im.src='assets/'+species+'.png';im.alt=species+' Pal';return im};
 const readable=text=>String(text).replace(/^[A-Z\s.,!?]+$/,s=>s.charAt(0)+s.slice(1).toLowerCase());
 let previous='',signature='',actions;
@@ -109,7 +125,7 @@ window.SGPalBrowser={toast(text,place){let el=$('game-toast');if(!el){el=node('d
  $('panel-title').textContent=['live-candidate','live-uncertain'].includes(screen)?data.result?.discovery?.title||data.result?.discovery_title||data.entry?.title||'Your local lens':titles[screen]||data.title;
  const key=JSON.stringify([data.busy,screen,data.decorPosition,data.shopDay,data.outing,data.lines,data.body,saved,data.name,data.item,data.shopItem,data.result,data.photo?.src,!!data.stream]);
  if(key!==signature){
-  const copy=$('panel-copy'),media=$('panel-media');copy.replaceChildren();media.replaceChildren();
+  const copy=$('panel-copy'),media=$('panel-media');cancelAnimationFrame(scanPalFrame);copy.replaceChildren();media.replaceChildren();
   let body=data.body||[...new Set(data.lines)].map(readable).join(' ');
   if(screen==='01'){body='Meet a little companion. Discover everyday Singapore together, collect its stories, and make this BTO your own.';for(const species of ['merlion','otter','mynah'])media.append(picture(species,'welcome-pal'))}
   if(screen==='bto'){body='';const recover=node('button','Already have a Pal? Recover');recover.className='quiet';recover.onclick=()=>window.SGPalAccount.open(true);copy.append(recover);const grid=node('div',undefined,'bto-grid');for(const home of data.btoHomes){const b=node('button',undefined,'bto-choice');b.type='button';b.setAttribute('aria-label','Choose '+home.title+' BTO');b.setAttribute('aria-pressed',String(data.chosenBto===home.id));const im=node('img');im.src=home.image;im.alt=home.description;b.append(im,node('strong',home.title),node('span',home.description));b.onclick=()=>controls.chooseBto(home.id);grid.append(b)}copy.append(grid)}
@@ -169,7 +185,7 @@ window.SGPalBrowser={toast(text,place){let el=$('game-toast');if(!el){el=node('d
   if(screen==='live-reward'){const reward=data.result?.reward||{xp:0,coins:0};media.append(picture(saved.species));body=data.result.status==='duplicate'?'Already part of your story. No extra rewards were added.':data.result.kind==='complete'?'Quest complete — recorded as self-reported. Nicely done.':'A new Singapore story, saved to your logs.';const badge=node('div',undefined,'reward-badge');badge.append(node('strong','+'+reward.xp+' Culture XP'),node('span','+'+reward.coins+' Kopi Coins'));copy.append(badge)}
   if(['live-candidate','live-uncertain'].includes(screen)){
    const result=data.result||{},card=result.discovery;
-   const url=result.photo_url||data.photo?.src;if(url){const im=node('img');im.src=url;im.alt='Your scanned photo';media.append(im)}
+   const scene=node('div',undefined,'scan-result-scene');scene.append(scanPal(data,controls));const url=result.photo_url||data.photo?.src;if(url){const im=node('img');im.src=url;im.alt='Your scanned photo';im.className='scan-result-photo';scene.append(im)}media.append(scene);
    $('panel-title').textContent=card?.title||result.discovery_title||data.entry?.title||'Your local lens';
    const cards=card?explanation(card,result.observation):node('div',undefined,'scan-cards');
    if(!card)cards.append(node('p',brief(result.observation||'Try a clearer photo.')));
