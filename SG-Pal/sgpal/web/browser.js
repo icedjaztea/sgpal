@@ -143,7 +143,7 @@ window.SGPalBrowser={toast(text,place){let el=$('game-toast');if(!el){el=node('d
    const outing=node('section',undefined,'daily-outing');outing.append(node('h3',"Today's quest"));if(data.outing){const done=(saved.completed||[]).includes(data.outing.id);outing.append(node('h3',data.outing.title),node('p',data.outing.quest));if(done)outing.append(node('p','Completed ✓'));else{outing.append(node('p','+10 coins · +25 XP'));const b=node('button','I did it');b.disabled=!!data.busy;b.onclick=()=>controls.completeQuest(data.outing);outing.append(b)}}else outing.append(node('p','All quests complete ♡'));const more=node('button','More quests');more.onclick=()=>controls.navigate('09');outing.append(more);copy.append(outing);
   }
   if(screen==='05')body='';
-  if(screen==='05error')body=data.lines.map(readable).join(' ')+' Camera access needs permission and HTTPS or device-local localhost. Upload a saved photo instead.';
+  if(screen==='05error')body=data.lines.map(readable).join(' ');
   if(screen==='05live'&&data.stream){const v=node('video');v.autoplay=true;v.muted=true;v.playsInline=true;v.srcObject=data.stream;v.play().catch(()=>{});media.append(v);body='Frame the cultural item and capture when you’re ready.'}
   if(['05photo','live-photo'].includes(screen)&&data.photo){const im=node('img');im.src=data.photo.src;im.alt=screen==='live-photo'?'Your saved cultural discovery':'Photo ready for recognition';media.append(im)}
   if(screen==='05photo'){const label=node('label','Ask about… (optional)','discovery-hint');const input=node('input');input.type='text';input.maxLength=240;input.value=data.hint||'';input.placeholder='e.g. the tree on the left';input.oninput=()=>controls.setHint(input.value);label.append(input);copy.append(label)}
