@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#29334a"><title>SG Pal · Kopi Sunset</title>
 <link rel="preload" href="assets/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="style.css?v=care-labels-2"><link rel="stylesheet" href="browser.css?v=care-labels-2"><link rel="stylesheet" href="pixel.css?v=care-labels-2"></head>
+<link rel="stylesheet" href="style.css?v=username-pin-1"><link rel="stylesheet" href="browser.css?v=username-pin-1"><link rel="stylesheet" href="pixel.css?v=username-pin-1"></head>
 <body><main id="compact-shell">
 <header class="surround"><p class="eyebrow">SG PAL / KOPI SUNSET</p><h1>A little home.<br>A whole neighbourhood.</h1><p>Your Singapore companion · 320 × 240</p></header>
 <section class="device" aria-label="SG Pal handheld screen"><canvas width="320" height="240" id="screen" tabindex="0" aria-label="SG Pal screen"></canvas></section>
@@ -47,12 +47,23 @@
   <button id="account-close" type="button">Close</button><h2 id="account-heading">Save &amp; recover</h2>
   <p id="account-description"></p><p id="account-save-status" role="status"></p>
   <section id="recovery-home">
-    <button id="save-pal" type="button">Protect my Pal</button>
+    <button id="save-pal" type="button">Set username &amp; PIN</button>
     <button id="restore-open" type="button">Recover a Pal</button>
     <details id="recovery-manage" hidden><summary>Lost your recovery key?</summary><p>Make a replacement here while you still have access to your Pal.</p><button id="replace-open" type="button">Make a new key</button></details>
-    <details id="sign-out-section" hidden><summary>Leave this Pal</summary><p>You’ll need your recovery key to return.</p><button id="sign-out" type="button">Sign out</button></details>
+    <details id="sign-out-section" hidden><summary>Leave this Pal</summary><p>Use your username and PIN, or your backup key, to return.</p><button id="sign-out" type="button">Sign out</button></details>
   </section>
-  <section id="recovery-issued" hidden><h3>Keep your recovery key</h3><p>One key opens your latest saved Pal and progress on this site. Keep it private.</p>
+  <form id="pin-setup" hidden><h3>Save your Pal</h3>
+    <label for="pin-username">Short username</label><input id="pin-username" minlength="3" maxlength="12" pattern="[A-Za-z0-9_]+" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="kaya" required>
+    <label for="pin-new">4-digit PIN</label><input id="pin-new" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password" placeholder="XXXX" required>
+    <label for="pin-confirm">Confirm PIN</label><input id="pin-confirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="XXXX" required>
+    <p>3–12 letters, numbers or underscores. Keep your PIN private.</p><button type="submit">Save login</button><button id="pin-cancel" type="button">Back</button>
+  </form>
+  <form id="pin-login" hidden><h3>Welcome back</h3>
+    <label for="login-username">Username</label><input id="login-username" minlength="3" maxlength="12" pattern="[A-Za-z0-9_]+" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="kaya" required>
+    <label for="login-pin">4-digit PIN</label><input id="login-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="XXXX" required>
+    <button type="submit">Bring back my Pal</button><button id="legacy-restore" type="button">Use backup code instead</button><button id="login-cancel" type="button">Back</button>
+  </form>
+  <section id="recovery-issued" hidden><h3>Keep a backup key</h3><p>Use this if you forget your PIN. Keep it private.</p>
     <button id="download-recovery" type="button">Download key</button><button id="copy-recovery" type="button">Copy code</button>
     <details><summary>Show code</summary><code id="recovery-code"></code></details>
     <p id="key-help">Save the file in Files or iCloud Drive, or keep the code in your password manager. This is an access key, not a separate backup of your game.</p>
@@ -114,7 +125,7 @@
     for (const source of ['friends.js', 'accounts.js', 'browser.js', 'pal-animation.js', 'shop-art.js', 'care.js', 'app.js']) {
       await retry(() => new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = source + '?v=care-labels-2';
+        script.src = source + '?v=username-pin-1';
         script.onload = resolve;
         script.onerror = () => { script.remove(); reject(Error('Script unavailable')); };
         document.body.append(script);

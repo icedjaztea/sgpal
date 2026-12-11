@@ -5,6 +5,7 @@ remain authoritative on one persistent FastAPI host; there is no client balance 
 """
 import hashlib
 import os
+import re
 import secrets
 import shutil
 import sqlite3
@@ -111,6 +112,7 @@ class Sessions:
             db.execute('CREATE TABLE IF NOT EXISTS limits (key TEXT PRIMARY KEY, next REAL NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS recovery (hash TEXT PRIMARY KEY, owner TEXT NOT NULL UNIQUE, subject TEXT NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS recovery_limits (key TEXT PRIMARY KEY, failures INTEGER NOT NULL, reset REAL NOT NULL)')
+            db.execute('CREATE TABLE IF NOT EXISTS pin_accounts (username TEXT PRIMARY KEY, owner TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, pin_hash TEXT NOT NULL, failures INTEGER NOT NULL DEFAULT 0)')
             db.execute('CREATE TABLE IF NOT EXISTS claims (hash TEXT PRIMARY KEY, owner TEXT NOT NULL)')
 
     @contextmanager
@@ -238,6 +240,58 @@ class Sessions:
         if error:raise error
         return token
 
+    def save_pin(self, username, pin):
+        username = username.strip().lower()
+        if not re.fullmatch(r'[a-z0-9_]{3,12}', username) or not re.fullmatch(r'[0-9]{4}', pin):
+            raise HTTPException(422, 'Use a 3–12 character username and a 4-digit PIN.')
+        salt = secrets.token_hex(16)
+        hashed = hashlib.scrypt(pin.encode(), salt=bytes.fromhex(salt), n=16384, r=8, p=1).hex()
+        with self.db() as db:
+            row = self.row(db)
+            existing = db.execute('SELECT owner FROM pin_accounts WHERE username=?', (username,)).fetchone()
+            if existing and existing['owner'] != row['owner']:
+                raise HTTPException(409, 'That username is taken. Try another.')
+            subject = row['subject'] or 'recovery:' + row['owner']
+            if not row['subject']:
+                db.execute('INSERT INTO accounts VALUES(?,?,?)', (subject, row['owner'], ''))
+            db.execute('UPDATE sessions SET subject=? WHERE hash=?', (subject, row['hash']))
+            db.execute('DELETE FROM recovery_limits WHERE key=?', ('pin-name:' + digest(username),))
+            db.execute('DELETE FROM pin_accounts WHERE owner=?', (row['owner'],))
+            db.execute('INSERT INTO pin_accounts(username,owner,salt,pin_hash) VALUES(?,?,?,?)', (username,row['owner'],salt,hashed))
+        return username
+
+    def restore_pin(self, username, pin, ip):
+        username = username.strip().lower()
+        now = time.time(); error = None; token = None
+        with self.db() as db:
+            row = self.row(db)
+            keys = [('pin-name:' + digest(username),5), ('pin-ip:' + digest(ip),20)]
+            for key, maximum in keys:
+                limit = db.execute('SELECT * FROM recovery_limits WHERE key=?',(key,)).fetchone()
+                if limit and limit['reset'] > now and limit['failures'] >= maximum:
+                    raise HTTPException(429, 'Too many attempts. Wait 15 minutes, or use your backup key.')
+            found = db.execute('SELECT * FROM pin_accounts WHERE username=?',(username,)).fetchone()
+            # Equal-cost checking for unknown usernames; no plaintext PINs are stored.
+            salt = bytes.fromhex(found['salt']) if found else bytes(16)
+            hashed = hashlib.scrypt(pin.encode(),salt=salt,n=16384,r=8,p=1).hex()
+            valid = found and found['failures'] < 20 and secrets.compare_digest(hashed,found['pin_hash'])
+            if not valid:
+                for key,_ in keys:
+                    db.execute('INSERT INTO recovery_limits VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET failures=CASE WHEN reset>? THEN failures+1 ELSE 1 END, reset=CASE WHEN reset>? THEN reset ELSE excluded.reset END',(key,now+900,now,now))
+                if found:
+                    db.execute('UPDATE pin_accounts SET failures=MIN(failures+1,20) WHERE username=?',(username,))
+                error = HTTPException(401, 'Username or PIN not recognised, or PIN access is locked. Use your backup key if needed.')
+            elif self.unsaved_progress(row):
+                error = HTTPException(409, 'Save this Pal first before switching. Your progress is unchanged.')
+            else:
+                account = db.execute('SELECT * FROM accounts WHERE owner=?',(found['owner'],)).fetchone()
+                db.execute('UPDATE pin_accounts SET failures=0 WHERE username=?',(username,))
+                db.execute('DELETE FROM recovery_limits WHERE key=?',(keys[0][0],))
+                db.execute('DELETE FROM sessions WHERE hash=?',(row['hash'],))
+                token = self.issue(db,found['owner'],account['subject'],account['email'])
+        if error: raise error
+        return token
+
     def logout(self):
         with self.db() as db:
             row=self.row(db)
@@ -302,14 +356,30 @@ def router(root):
         cookie(response,token,request)
         return {'restored':True}
 
+    class PinBody(BaseModel):
+        model_config=ConfigDict(extra='forbid', strict=True)
+        username: str=Field(min_length=3,max_length=12,pattern=r'^[A-Za-z0-9_]+$')
+        pin: str=Field(pattern=r'^[0-9]{4}$')
+
+    @api.post('/pin/save')
+    def save_pin(body:PinBody):
+        return {'username':Sessions(root()).save_pin(body.username,body.pin)}
+
+    @api.post('/pin/restore')
+    def restore_pin(body:PinBody,request:Request,response:Response):
+        token=Sessions(root()).restore_pin(body.username,body.pin,request.client.host if request.client else 'unknown')
+        cookie(response,token,request)
+        return {'restored':True}
+
     @api.get('/session')
     def session():
         row=CURRENT.get()
         store=Sessions(root())
         with store.db() as db:
+            login=db.execute('SELECT username FROM pin_accounts WHERE owner=?',(row['owner'],)).fetchone()
             recovery=bool(db.execute('SELECT 1 FROM recovery WHERE owner=?',(row['owner'],)).fetchone())
         return {'owner_id':row['owner'],'csrf':row['csrf'],'signed_in':bool(row['subject']),'email':row['email'],
-                'recovery_enabled':recovery,'unsaved_progress':store.unsaved_progress(row),'configured':provider.ready,'conflict':bool(row['verified_subject']),'pending_email':row['pending_email']}
+                'username':login['username'] if login else None,'recovery_enabled':recovery,'unsaved_progress':store.unsaved_progress(row),'configured':provider.ready,'conflict':bool(row['verified_subject']),'pending_email':row['pending_email']}
 
     @api.post('/email')
     def email(body:EmailBody,request:Request):

@@ -78,3 +78,20 @@ Open **Friends** after email sign-in. Copy your stable 12-character code, send a
 Account identities, friend codes and friendships share `accounts.sqlite3`, independent of browser or future device type. Existing per-player gameplay storage is unchanged. Shared profiles contain only pet name/species/adoption, friend code and decoration slots; emails, balances, CultureDex photos and credentials remain private. Sending requests is limited to one every three seconds per account, including invalid guesses. No chat, gifts, trades, presence, notifications or Pi pairing.
 
 Focused validation: `python -m pytest tests/test_friends.py tests/test_accounts.py -q` and `python scripts/test_friends_browser.py`. Browser validation uses the existing guarded mock-email fixture, not a production login bypass. Real friends require the Supabase email/SMTP configuration and the same persistent backend described above.
+
+## Short username and PIN
+
+Players can set a case-insensitive 3–12 character username (letters, digits,
+underscores) and a four-digit PIN in Save & recover. PINs are stored with a unique
+16-byte salt and scrypt (N=16384, r=8, p=1), never as plaintext. The setup flow also
+offers a backup recovery key. Existing recovery codes continue to work.
+
+PIN recovery has persistent limits: five failed attempts per username and twenty
+per source IP in fifteen minutes. After twenty failed guesses on an account,
+PIN access stays locked until an existing authenticated session or backup-key
+session resets it. A successful PIN login resets the account failure count.
+This intentionally limits the guess budget for the small PIN space. The shared
+proxy IP may cause several players to share the IP limit; client-supplied forwarded
+headers are not trusted. Username/PIN changes preserve the player store and backup
+key. Recovery rotates the browser session and refuses to overwrite unsaved guest
+progress.
