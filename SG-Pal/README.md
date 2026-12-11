@@ -477,3 +477,5 @@ Signed-in owners can explicitly replace a lost key. POST /api/auth/recovery/repl
 Validation: account/recovery tests cover key replacement, old-key rejection, guest and cross-owner rejection, CSRF, and preservation of progress. Phone browser verified protecting a guest, downloading a key, importing it and restoring the same Pal and needs.
 
 New recovery keys use 16 random base32 characters grouped as `SGP-XXXX-XXXX-XXXX-XXXX` (80 bits of randomness). O, I, L and U are not generated. Recovery accepts lowercase, spaces, missing dashes/prefix, and O/0 or I/L/1 typing aliases for short keys. Existing long hexadecimal codes and key files remain valid; replacing a key is still explicit. Durable attempt limits and hashed-only storage are unchanged.
+
+Recovery code revision: newly issued keys are now eight random base32 characters displayed as `XXXX-XXXX` without a prefix (40 random bits). Issuance retries collisions inside the database write transaction. Existing 16-character and 64-character keys remain valid. Restore rate limits, case/spacing tolerance, optional prefix, and hashed-only storage remain in place.

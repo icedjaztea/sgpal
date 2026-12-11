@@ -16,8 +16,8 @@ def restore(c,code):return c.post('/api/auth/recovery/restore',json={'code':code
 
 def test_recovery_progress_isolation_and_friend_visit(clients):
     a,b,path=clients;adopt(a);found=discover(a);before=a.get('/api/state').json();code=save(a)
-    assert len(code)==23 and code.startswith('SGP-')
-    assert all(ch in accounts.RECOVERY_ALPHABET for ch in code[4:].replace('-',''))
+    assert len(code)==9 and code[4]=='-'
+    assert all(ch in accounts.RECOVERY_ALPHABET for ch in code.replace('-',''))
     assert a.get('/api/state').json()==before
     assert a.get('/api/auth/session').json()['recovery_enabled']
     with accounts.Sessions(path).db() as db:
@@ -103,17 +103,17 @@ def test_guest_cannot_replace_key_or_choose_another_owner(clients):
     assert b.post('/api/auth/recovery/replace',json={'confirmed':True},headers={'X-SGPal-Owner':owner}).status_code==409
 
 
-@pytest.mark.parametrize('style', ['lowercase', 'spaces', 'compact', 'no_prefix'])
+@pytest.mark.parametrize('style', ['lowercase', 'spaces', 'compact', 'with_prefix'])
 def test_short_key_tolerates_typing_formats(clients, style):
     a,b,_=clients;adopt(a);code=save(a)
-    typed={'lowercase':code.lower(),'spaces':code.replace('-',' '),'compact':code.replace('-',''),'no_prefix':code[4:]}[style]
+    typed={'lowercase':code.lower(),'spaces':code.replace('-',' '),'compact':code.replace('-',''),'with_prefix':'SGP-'+code}[style]
     assert restore(b,typed).status_code==200
     assert b.get('/api/state').json()==a.get('/api/state').json()
 
 
-def test_existing_long_key_still_restores(clients):
+@pytest.mark.parametrize('legacy', ['SGP-'+('a1b2c3d4'*8), 'SGP-ABCD-1234-EFGH-5678'])
+def test_existing_long_key_still_restores(clients, legacy):
     a,b,path=clients;adopt(a);save(a)
-    legacy='SGP-'+('a1b2c3d4'*8)
     owner=a.get('/api/auth/session').json()['owner_id']
     with accounts.Sessions(path).db() as db:
         db.execute('UPDATE recovery SET hash=? WHERE owner=?',(accounts.digest(legacy),owner))
@@ -127,3 +127,13 @@ def test_typo_aliases_normalize_only_short_keys():
 
 def test_short_body_can_start_with_prefix_letters():
     assert accounts.normalize_recovery_code('SGP00123456789AB')=='SGP-SGP0-0123-4567-89AB'
+
+
+def test_short_key_collision_retries_without_overwriting(clients, monkeypatch):
+    a,b,path=clients;adopt(a);adopt(b,'Other')
+    codes=iter(['ABCD-1234','ABCD-1234','EFGH-5678'])
+    monkeypatch.setattr(accounts,'new_recovery_code',lambda:next(codes))
+    assert save(a)=='ABCD-1234'
+    assert save(b)=='EFGH-5678'
+    with accounts.Sessions(path).db() as db:
+        assert db.execute('SELECT count(*) FROM recovery').fetchone()[0]==2

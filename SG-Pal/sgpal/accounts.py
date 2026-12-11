@@ -31,23 +31,32 @@ RECOVERY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
 
 def new_recovery_code():
-    # 16 uniform base32 symbols = 80 random bits, plus durable restore rate limits.
-    raw = ''.join(secrets.choice(RECOVERY_ALPHABET) for _ in range(16))
-    return 'SGP-' + '-'.join(raw[i:i+4] for i in range(0,16,4))
+    # Eight uniform base32 symbols = 40 random bits; restore attempts are rate-limited.
+    raw = ''.join(secrets.choice(RECOVERY_ALPHABET) for _ in range(8))
+    return raw[:4] + '-' + raw[4:]
 
 
 def normalize_recovery_code(code):
     raw = ''.join(ch for ch in code.upper() if not ch.isspace() and ch != '-')
-    if len(raw) in (19,67) and raw.startswith('SGP'):
+    if len(raw) in (11,19,67) and raw.startswith('SGP'):
         raw = raw[3:]
     # Preserve the exact canonical form used by existing hashed long keys.
     if len(raw) == 64 and all(ch in '0123456789ABCDEF' for ch in raw):
         return 'SGP-' + raw.lower()
-    if len(raw) == 16:
+    if len(raw) in (8,16):
         raw = raw.translate(str.maketrans({'O':'0', 'I':'1', 'L':'1'}))
         if all(ch in RECOVERY_ALPHABET for ch in raw):
-            return 'SGP-' + '-'.join(raw[i:i+4] for i in range(0,16,4))
+            return ('SGP-' if len(raw)==16 else '') + '-'.join(raw[i:i+4] for i in range(0,len(raw),4))
     return code.strip()
+
+
+def unique_recovery_code(db):
+    # Called inside BEGIN IMMEDIATE, so two owners cannot claim the same code.
+    for _ in range(20):
+        code = new_recovery_code()
+        if not db.execute('SELECT 1 FROM recovery WHERE hash=?', (digest(code),)).fetchone():
+            return code
+    raise HTTPException(503, 'Could not create a unique key. Please retry.')
 
 
 class Provider:
@@ -180,11 +189,11 @@ class Sessions:
     def save_recovery(self):
         # A random bearer credential needs no password stretching. Only
         # its SHA-256 digest is persisted; it never appears in URLs or logs.
-        code=new_recovery_code()
         with self.db() as db:
             row=self.row(db)
             if db.execute('SELECT 1 FROM recovery WHERE owner=?',(row['owner'],)).fetchone():
                 raise HTTPException(409,'Recovery access already exists. The private code cannot be shown again. Keep this browser signed in if you lost it.')
+            code = unique_recovery_code(db)
             subject=row['subject'] or 'recovery:'+row['owner']
             if not row['subject']:
                 db.execute('INSERT INTO accounts VALUES(?,?,?)',(subject,row['owner'],''))
@@ -194,11 +203,11 @@ class Sessions:
 
     def replace_recovery(self):
         # Only an authenticated owner may replace their own recovery credential.
-        code = new_recovery_code()
         with self.db() as db:
             row = self.row(db)
             if not row['subject']:
                 raise HTTPException(409, 'Create a recovery key first.')
+            code = unique_recovery_code(db)
             changed = db.execute('UPDATE recovery SET hash=? WHERE owner=?', (digest(code), row['owner']))
             if changed.rowcount != 1:
                 raise HTTPException(409, 'Create a recovery key first.')

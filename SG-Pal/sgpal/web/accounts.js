@@ -81,8 +81,8 @@ $('recovery-file').onchange=()=>run(async()=>{
  if(raw.startsWith('{')){let value;try{value=JSON.parse(raw)}catch(_){throw Error('This key file could not be read.')}
  if(value.format!=='sgpal-recovery-v1'||typeof value.code!=='string')throw Error('Choose a SGPal recovery key file.');
  if(value.site&&value.site!==location.origin)throw Error('This key belongs to a different SGPal site.');code=value.code}
- let compact=code.replace(/[\s-]/g,'');if([19,67].includes(compact.length))compact=compact.replace(/^SGP/i,'');
- if(!/^(?:[a-f0-9]{64}|[0-9A-HJKMNP-TV-ZILO]{16})$/i.test(compact))throw Error('This file does not contain a valid SGPal key.');
+ let compact=code.replace(/[\s-]/g,'');if([11,19,67].includes(compact.length))compact=compact.replace(/^SGP/i,'');
+ if(!/^(?:[a-f0-9]{64}|[0-9A-HJKMNP-TV-ZILO]{8}(?:[0-9A-HJKMNP-TV-ZILO]{8})?)$/i.test(compact))throw Error('This file does not contain a valid SGPal key.');
  $('recovery-input').value=code;$('account-message').textContent='Key ready. Tap Recover my Pal.';
  }finally{$('recovery-file').value=''}
 });
