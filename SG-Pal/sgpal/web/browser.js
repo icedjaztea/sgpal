@@ -99,10 +99,10 @@ window.SGPalBrowser={toast(text,place){let el=$('game-toast');if(!el){el=node('d
  $('browser-shell').classList.toggle('at-home',screen==='04');
  $('browser-shell').classList.toggle('editing-room',['live-placement','live-shop-preview'].includes(screen));
  $('browser-shell').classList.toggle('onboarding',!saved.adopted);
- $('panel-close').hidden=['01','02','04','live-working','live-placement','live-shop-preview','explore','11','09'].includes(screen);$('panel-close').textContent='←';$('panel-close').setAttribute('aria-label','Back');
+ $('panel-close').hidden=['01','bto','04','live-working','live-placement','live-shop-preview','explore','11','09'].includes(screen);$('panel-close').textContent='←';$('panel-close').setAttribute('aria-label','Back');
  const celebrating=screen==='live-reward'&&(data.result?.reward?.xp||data.result?.reward?.coins)||screen==='live-commerce-result'&&['purchased','placed'].includes(data.result?.status);
  $('panel-kicker').textContent=celebrating?'A LITTLE MOMENT TO CELEBRATE':screen.startsWith('05')?'NOTICE SOMETHING LOCAL':screen==='11'?'LITTLE THINGS, LOVELY HOME':saved.adopted?'YOUR SINGAPORE STORY':'WELCOME, NEIGHBOUR';
- const titles={'01':'Hello, Singapore.','02':'Choose your pal','02confirm':'Bring home?','03':'What shall we call you?','04':'Make yourself at home.','05':'What did you spot?','explore':'Explore','05photo':'Take a closer look.','11':'The Kopi Shop','12':'Room items','13':'Make it your own','live-placement':'Move item','live-shop-preview':'A little room preview','09':'More quests','live-candidate':'Does this look right?','live-quest-answer':'Did you complete this quest?','live-request-error':'Let’s try that again.','live-working':'One moment…'};
+ const titles={'bto':'Choose your BTO','01':'Hello, Singapore.','02':'Choose your pal','02confirm':'Bring home?','03':'What shall we call you?','04':'Make yourself at home.','05':'What did you spot?','explore':'Explore','05photo':'Take a closer look.','11':'The Kopi Shop','12':'Room items','13':'Make it your own','live-placement':'Move item','live-shop-preview':'A little room preview','09':'More quests','live-candidate':'Does this look right?','live-quest-answer':'Did you complete this quest?','live-request-error':'Let’s try that again.','live-working':'One moment…'};
  if(screen==='live-reward')titles[screen]=data.result?.status==='duplicate'?'Already part of your story.':data.result?.kind==='complete'?'Quest complete!':'Discovery saved!';
  if(screen==='live-commerce-result')titles[screen]=({purchased:'A little joy for home.',placed:'Looking more like home.',owned:'Already yours.',insufficient:'A few more coins…'})[data.result?.status]||data.title;
  $('panel-title').textContent=['live-candidate','live-uncertain'].includes(screen)?data.result?.discovery?.title||data.result?.discovery_title||data.entry?.title||'Your local lens':titles[screen]||data.title;
@@ -111,6 +111,7 @@ window.SGPalBrowser={toast(text,place){let el=$('game-toast');if(!el){el=node('d
   const copy=$('panel-copy'),media=$('panel-media');copy.replaceChildren();media.replaceChildren();
   let body=data.body||[...new Set(data.lines)].map(readable).join(' ');
   if(screen==='01'){body='Meet a little companion. Discover everyday Singapore together, collect its stories, and make this BTO your own.';for(const species of ['merlion','otter','mynah'])media.append(picture(species,'welcome-pal'))}
+  if(screen==='bto'){body='';const recover=node('button','Already have a Pal? Recover');recover.className='quiet';recover.onclick=()=>window.SGPalAccount.open(true);copy.append(recover);const grid=node('div',undefined,'bto-grid');for(const home of data.btoHomes){const b=node('button',undefined,'bto-choice');b.type='button';b.setAttribute('aria-label','Choose '+home.title+' BTO');b.setAttribute('aria-pressed',String(data.chosenBto===home.id));const im=node('img');im.src=home.image;im.alt=home.description;b.append(im,node('strong',home.title),node('span',home.description));b.onclick=()=>controls.chooseBto(home.id);grid.append(b)}copy.append(grid)}
   if(screen==='02'){body='';const recover=node('button','Already have a Pal? Recover');recover.className='quiet';recover.onclick=()=>{window.SGPalAccount.open(true);};copy.append(recover)}
   if(['02confirm','03'].includes(screen)){media.append(picture(data.candidate));body='';copy.append(node('h3',data.name));const rename=node('button','Another name');rename.onclick=controls.chooseName;copy.append(rename)}
   if(screen==='04'){body='Your next story is just around the corner. Notice something local, learn its story, and bring a little joy back home.';const note=node('div',undefined,'home-note');note.append(node('span','YOUR JOURNEY'),node('strong',(saved.discoveries.length+(saved.local_finds||[]).length)+' '+(saved.discoveries.length+(saved.local_finds||[]).length===1?'discovery':'discoveries')+' · '+(saved.completed||[]).length+' '+((saved.completed||[]).length===1?'quest':'quests')+' completed'));copy.append(note)}
@@ -196,7 +197,7 @@ window.SGPalBrowser={toast(text,place){let el=$('game-toast');if(!el){el=node('d
  const actionBox=$('game-actions');actionBox.replaceChildren();
  if(screen==='02confirm'){const b=node('button','Bring home');b.disabled=!!data.busy;b.onclick=controls.adopt;actionBox.append(b)}
  choices.forEach((choice,i)=>{
-  if(['explore','09'].includes(screen))return;
+  if(['bto','explore','09'].includes(screen))return;
   if(screen==='02confirm')return;
   if(choice.label==='Back'&&!['live-placement','live-shop-preview'].includes(screen))return;
   if(screen==='02'&&['merlion','otter','mynah'].includes(choice.label)){const b=node('button');b.append(picture(choice.label,'choice-pal'),node('span',choice.label));b.onclick=()=>controls.choosePal(choice.label);actionBox.append(b);return;}

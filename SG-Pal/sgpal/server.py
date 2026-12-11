@@ -39,6 +39,7 @@ app = FastAPI(title="SG Pal · Kopi Sunset", docs_url=None, redoc_url=None)
 
 class Profile(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+    bto: Literal["classic", "terracotta", "sage", "lavender"] = "classic"
     species: Literal["merlion", "otter", "mynah"]
     name: str = Field(min_length=1, max_length=12, pattern=r"^[A-Za-z0-9 -]+$")
 
