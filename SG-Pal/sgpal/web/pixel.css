@@ -132,3 +132,11 @@ input::placeholder,textarea::placeholder{font-family:PalPixel,monospace!importan
 #account-dialog #key-help,#account-dialog #restore-help{font-size:9px;color:#655472}
 
 #account-save-status.save-unconfirmed{background:#f3d5c8;color:#702e28}
+
+@media(min-width:601px){
+ #browser-shell .room-object.care-object{width:67.6px;height:62.4px}
+ .room-object canvas.care-prop{width:62.4px;height:62.4px}
+ #browser-shell .room-object.bed-object{width:98.8px;height:83.2px}
+ .room-object.bed-object canvas.care-prop{width:83.2px;height:83.2px}
+ .room-object.bed-object .object-label{top:75.4px}
+}

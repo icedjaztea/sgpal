@@ -3,7 +3,7 @@
 'use strict';
 const defaults=()=>({affection:40,fullness:40,energy:75,sleeping:false,messes:[]});
 let hooks,active=false,busy=false,loaded=false,care=defaults(),owner='',x=147,y=112,tx=x,ty=y,next=0,last=0,reaction=0,tick=0,pending=null,facingLeft=false,mode='idle',arrival=null;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)'),size=72;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');let size=72;
 const shell=document.getElementById('browser-shell');
 const ui=document.createElement('section');ui.id='pal-care';ui.hidden=true;ui.setAttribute('aria-label','Pal needs');
 ui.innerHTML='<div class="care-bars"><label>Tummy<meter id="pal-full" min="0" max="100"></meter></label><label>Happy<meter id="pal-love" min="0" max="100"></meter></label><label>Energy<meter id="pal-energy" min="0" max="100"></meter></label></div>';
@@ -23,7 +23,7 @@ function rebuild(){objects.replaceChildren();targets=[];
  const installed=Object.entries(hooks.room||{}).map(([key,id])=>{const item=hooks.items.find(i=>i.id===id);return {item,point:hooks.roomPosition(key)}}).filter(v=>v.item?.interaction&&v.point);
  for(const [action,label,fallback] of [['feed','Feed your pal',{x:40,y:172}],['play','Play with your pal',{x:249,y:170}],['sleep','Sleep or wake your pal',innerWidth>600?{x:210,y:164}:{x:174,y:195}]]){
   const placed=installed.find(v=>v.item.interaction===action),point=placed?{x:placed.point.x+12,y:placed.point.y+20}:fallback;
-  const b=button(label,()=>approach(action,point),point,placed?null:action);if(placed)b.classList.add('placed-object');if(action==='sleep'&&!placed){b.classList.add('bed-object');const label=document.createElement('span');label.className='object-label';label.textContent='Bed';b.append(label)}targets.push(b);
+  const b=button(label,()=>approach(action,point),point,placed?null:action);b.classList.add('care-object');if(placed)b.classList.add('placed-object');if(action==='sleep'&&!placed){b.classList.add('bed-object');const label=document.createElement('span');label.className='object-label';label.textContent='Bed';b.append(label)}targets.push(b);
  }
  for(const mess of care.messes){const b=button('Clean up',()=>act('clean',mess.id),{x:mess.x,y:mess.y},'clean');targets.push(b)}
  petButton=button(care.sleeping?'Wake your pal':'Pet your pal',()=>act(care.sleeping?'sleep':'pet'),{x:x+size/2,y:y+size/2});petButton.classList.add('pet-target');
@@ -45,7 +45,7 @@ function tap(px,py){if(!active)return;const m=care.messes.find(v=>Math.abs(px-v.
 document.querySelector('.room-stage').addEventListener('click',e=>{if(!active)return;const c=document.getElementById('room-art'),r=c.getBoundingClientRect(),ratio=c.width/r.width,scale=Number(c.dataset.worldScale);tap(((e.clientX-r.left)*ratio-Number(c.dataset.worldX))/scale,((e.clientY-r.top)*ratio-Number(c.dataset.worldY))/scale)});
 function pixel(ctx,pattern,px,py,color,scale=2){ctx.fillStyle=color;pattern.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')ctx.fillRect(Math.round(px+i*scale),Math.round(py+j*scale),scale,scale)}))}
 let layout='';
-window.SGPalCare={sync(options){hooks=options;active=options.active;ui.hidden=objects.hidden=edit.hidden=!active||options.compact;if(!active)message.hidden=true;
+window.SGPalCare={sync(options){const nextSize=!options.compact&&innerWidth>600?54:72;if(nextSize!==size){const delta=size-nextSize;x+=delta/2;tx+=delta/2;y+=delta*.9;ty+=delta*.9;size=nextSize}hooks=options;active=options.active;ui.hidden=objects.hidden=edit.hidden=!active||options.compact;if(!active)message.hidden=true;
  const key=JSON.stringify([options.room,innerWidth>600]);
  if(owner!==options.owner){owner=options.owner;loaded=false;pending=null;care=defaults();x=tx=147;y=ty=112;arrival=null;layout='';const identity=owner;options.api('care').then(v=>{if(owner===identity){care=v;loaded=true;rebuild();update()}}).catch(()=>{if(owner===identity){loaded=true;feedback('Care unavailable — try again');update()}})}
  if(layout!==key||!petButton){layout=key;rebuild()}update();if(active&&loaded){try{if(!localStorage.getItem('sgpal-room-hint-v2')){feedback('Tap your pal ♡ · Bowl feeds · Ball plays');localStorage.setItem('sgpal-room-hint-v2','1')}}catch(_){}}},tap,act,
