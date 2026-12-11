@@ -124,7 +124,7 @@ window.SGPalBrowser={toast(text,place){let el=$('game-toast');if(!el){el=node('d
   }
   if(screen==='quests'){
    body='';
-   const outing=node('section',undefined,'daily-outing');outing.append(node('h3',"Today's quest"));if(data.outing){outing.append(node('p',data.outing.title));const b=node('button',(saved.completed||[]).includes(data.outing.id)?'Completed ✓':'See quest');b.onclick=()=>controls.openQuest(data.outing);outing.append(b)}else outing.append(node('p','All quests complete ♡'));const more=node('button','More quests');more.onclick=()=>controls.navigate('09');outing.append(more);copy.append(outing);
+   const outing=node('section',undefined,'daily-outing');outing.append(node('h3',"Today's quest"));if(data.outing){const done=(saved.completed||[]).includes(data.outing.id);outing.append(node('h3',data.outing.title),node('p',data.outing.quest));if(done)outing.append(node('p','Completed ✓'));else{outing.append(node('p','+10 coins · +25 XP'));const b=node('button','I did it');b.disabled=!!data.busy;b.onclick=()=>controls.completeQuest(data.outing);outing.append(b)}}else outing.append(node('p','All quests complete ♡'));const more=node('button','More quests');more.onclick=()=>controls.navigate('09');outing.append(more);copy.append(outing);
   }
   if(screen==='05')body='';
   if(screen==='05error')body=data.lines.map(readable).join(' ')+' Camera access needs permission and HTTPS or device-local localhost. Upload a saved photo instead.';
