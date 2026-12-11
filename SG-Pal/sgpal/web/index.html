@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#29334a"><title>SG Pal · Kopi Sunset</title>
 <link rel="preload" href="assets/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="style.css?v=bto-selection-1"><link rel="stylesheet" href="browser.css?v=bto-selection-1"><link rel="stylesheet" href="pixel.css?v=bto-selection-1"></head>
+<link rel="stylesheet" href="style.css?v=quests-logs-1"><link rel="stylesheet" href="browser.css?v=quests-logs-1"><link rel="stylesheet" href="pixel.css?v=quests-logs-1"></head>
 <body><main id="compact-shell">
 <header class="surround"><p class="eyebrow">SG PAL / KOPI SUNSET</p><h1>A little home.<br>A whole neighbourhood.</h1><p>Your Singapore companion · 320 × 240</p></header>
 <section class="device" aria-label="SG Pal handheld screen"><canvas width="320" height="240" id="screen" tabindex="0" aria-label="SG Pal screen"></canvas></section>
@@ -20,7 +20,7 @@
     <div class="pal-identity"><img id="hud-pet" alt=""><div><strong id="hud-name">SG Pal</strong><span id="hud-level">Choose your Pal</span></div></div>
     <div class="hud-stat xp-stat"><span id="hud-mobile-level" hidden></span><span>XP</span><strong id="hud-xp">0</strong><progress id="hud-progress" max="50" value="0" aria-label="Progress toward next level"></progress></div>
     <div class="hud-stat coin-stat"><span>Kopi ◈</span><strong id="hud-coins">0</strong></div>
-    <button id="settings-open" type="button" aria-label="Profile and settings">☰</button>
+    <div class="hud-actions"><button id="quests-open" type="button" aria-label="Quests" title="Quests" hidden>!</button><button id="settings-open" type="button" aria-label="Profile and settings">☰</button></div>
   </header>
   <nav id="game-nav" aria-label="Game navigation"></nav>
   <main class="game-workspace">
@@ -125,7 +125,7 @@
     for (const source of ['friends.js', 'accounts.js', 'browser.js', 'pal-animation.js', 'shop-art.js', 'care.js', 'app.js']) {
       await retry(() => new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = source + '?v=bto-selection-1';
+        script.src = source + '?v=quests-logs-1';
         script.onload = resolve;
         script.onerror = () => { script.remove(); reject(Error('Script unavailable')); };
         document.body.append(script);
