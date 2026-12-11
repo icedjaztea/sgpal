@@ -109,13 +109,14 @@ input::placeholder,textarea::placeholder{font-family:PalPixel,monospace!importan
 .room-object canvas{filter:drop-shadow(1px 2px 0 #54416144)}
 #browser-shell .room-object:hover{background:#fff5df66}
 
-.room-object canvas.care-prop{width:48px;height:48px;filter:none}
+#browser-shell .room-object.care-object{width:65px;height:60px}
+.room-object canvas.care-prop{width:60px;height:60px;filter:none}
 
 /* Saving must never change room object geometry or make art flicker. */
 #browser-shell .room-object:disabled{transform:translate(-50%,-50%);opacity:1;cursor:wait}
-#browser-shell .room-object.bed-object{width:76px;height:64px}
-.room-object.bed-object canvas.care-prop{width:64px;height:64px}
-.room-object .object-label{position:absolute;top:58px;left:50%;transform:translateX(-50%);font:8px/1.4 PalPixel,monospace;color:#493f62;background:#fff5dfde;border-radius:5px;padding:2px 4px;pointer-events:none}
+#browser-shell .room-object.bed-object{width:95px;height:80px}
+.room-object.bed-object canvas.care-prop{width:80px;height:80px}
+.room-object .object-label{position:absolute;top:calc(100% - 6px);left:50%;transform:translateX(-50%);font:8px/1.4 PalPixel,monospace;color:#493f62;background:#fff5dfde;border-radius:5px;padding:2px 4px;pointer-events:none}
 #browser-shell .room-object{z-index:2}
 #browser-shell .room-object.pet-target{z-index:1;background:transparent}
 #browser-shell .room-object.pet-target:hover,#browser-shell .room-object.pet-target:active,#browser-shell .room-object.pet-target:disabled{background:transparent;box-shadow:none}
@@ -134,9 +135,8 @@ input::placeholder,textarea::placeholder{font-family:PalPixel,monospace!importan
 #account-save-status.save-unconfirmed{background:#f3d5c8;color:#702e28}
 
 @media(min-width:601px){
- #browser-shell .room-object.care-object{width:67.6px;height:62.4px}
- .room-object canvas.care-prop{width:62.4px;height:62.4px}
- #browser-shell .room-object.bed-object{width:98.8px;height:83.2px}
- .room-object.bed-object canvas.care-prop{width:83.2px;height:83.2px}
- .room-object.bed-object .object-label{top:75.4px}
+ #browser-shell .room-object.care-object{width:84.5px;height:78px}
+ .room-object canvas.care-prop{width:78px;height:78px}
+ #browser-shell .room-object.bed-object{width:123.5px;height:104px}
+ .room-object.bed-object canvas.care-prop{width:104px;height:104px}
 }

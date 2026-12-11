@@ -23,7 +23,7 @@ function rebuild(){objects.replaceChildren();targets=[];
  const installed=Object.entries(hooks.room||{}).map(([key,id])=>{const item=hooks.items.find(i=>i.id===id);return {item,point:hooks.roomPosition(key)}}).filter(v=>v.item?.interaction&&v.point);
  for(const [action,label,fallback] of [['feed','Feed your pal',{x:40,y:172}],['play','Play with your pal',{x:249,y:170}],['sleep','Sleep or wake your pal',innerWidth>600?{x:210,y:164}:{x:174,y:195}]]){
   const placed=installed.find(v=>v.item.interaction===action),point=placed?{x:placed.point.x+12,y:placed.point.y+20}:fallback;
-  const b=button(label,()=>approach(action,point),point,placed?null:action);b.classList.add('care-object');if(placed)b.classList.add('placed-object');if(action==='sleep'&&!placed){b.classList.add('bed-object');const label=document.createElement('span');label.className='object-label';label.textContent='Bed';b.append(label)}targets.push(b);
+  const b=button(label,()=>approach(action,point),point,placed?null:action);b.classList.add('care-object');if(placed)b.classList.add('placed-object');if(action==='sleep')b.classList.add('bed-object');const caption=document.createElement('span');caption.className='object-label';caption.textContent=({feed:'Food',play:'Play',sleep:'Bed'})[action];b.append(caption);targets.push(b);
  }
  for(const mess of care.messes){const b=button('Clean up',()=>act('clean',mess.id),{x:mess.x,y:mess.y},'clean');targets.push(b)}
  petButton=button(care.sleeping?'Wake your pal':'Pet your pal',()=>act(care.sleeping?'sleep':'pet'),{x:x+size/2,y:y+size/2});petButton.classList.add('pet-target');
