@@ -59,12 +59,13 @@ def test_csrf_and_account_limit_cannot_be_reset_with_new_session(clients):
     assert login(b).status_code==200
 
 
-def test_total_guess_cap_survives_cooldowns(clients):
+def test_daily_guess_cap_survives_short_cooldowns(clients, monkeypatch):
     a,b,path=clients;adopt(a);assert save(a).status_code==200
-    for _ in range(4):
-        with accounts.Sessions(path).db() as db: db.execute('DELETE FROM recovery_limits')
+    now=accounts.time.time()
+    for batch in range(4):
+        monkeypatch.setattr(accounts.time, 'time', lambda: now+batch*901)
         for _ in range(5): assert login(b,pin='9999').status_code==401
-    with accounts.Sessions(path).db() as db: db.execute('DELETE FROM recovery_limits')
-    assert login(b).status_code==401
-    assert save(a).status_code==200
+    monkeypatch.setattr(accounts.time, 'time', lambda: now+3604)
+    assert login(b).status_code==429
+    monkeypatch.setattr(accounts.time, 'time', lambda: now+86401)
     assert login(b).status_code==200

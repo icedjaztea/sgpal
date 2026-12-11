@@ -255,7 +255,8 @@ class Sessions:
             if not row['subject']:
                 db.execute('INSERT INTO accounts VALUES(?,?,?)', (subject, row['owner'], ''))
             db.execute('UPDATE sessions SET subject=? WHERE hash=?', (subject, row['hash']))
-            db.execute('DELETE FROM recovery_limits WHERE key=?', ('pin-name:' + digest(username),))
+            for prefix in ('pin-name:', 'pin-day:'):
+                db.execute('DELETE FROM recovery_limits WHERE key=?', (prefix + digest(username),))
             db.execute('DELETE FROM pin_accounts WHERE owner=?', (row['owner'],))
             db.execute('INSERT INTO pin_accounts(username,owner,salt,pin_hash) VALUES(?,?,?,?)', (username,row['owner'],salt,hashed))
         return username
@@ -265,28 +266,29 @@ class Sessions:
         now = time.time(); error = None; token = None
         with self.db() as db:
             row = self.row(db)
-            keys = [('pin-name:' + digest(username),5), ('pin-ip:' + digest(ip),20)]
-            for key, maximum in keys:
+            keys = [('pin-name:' + digest(username),5,900), ('pin-day:' + digest(username),20,86400), ('pin-ip:' + digest(ip),20,900)]
+            for key, maximum, window in keys:
                 limit = db.execute('SELECT * FROM recovery_limits WHERE key=?',(key,)).fetchone()
                 if limit and limit['reset'] > now and limit['failures'] >= maximum:
-                    raise HTTPException(429, 'Too many attempts. Wait 15 minutes, or use your backup key.')
+                    raise HTTPException(429, 'Too many attempts. Try again in ' + ('24 hours.' if window == 86400 else '15 minutes.'))
             found = db.execute('SELECT * FROM pin_accounts WHERE username=?',(username,)).fetchone()
             # Equal-cost checking for unknown usernames; no plaintext PINs are stored.
             salt = bytes.fromhex(found['salt']) if found else bytes(16)
             hashed = hashlib.scrypt(pin.encode(),salt=salt,n=16384,r=8,p=1).hex()
-            valid = found and found['failures'] < 20 and secrets.compare_digest(hashed,found['pin_hash'])
+            valid = found and secrets.compare_digest(hashed,found['pin_hash'])
             if not valid:
-                for key,_ in keys:
-                    db.execute('INSERT INTO recovery_limits VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET failures=CASE WHEN reset>? THEN failures+1 ELSE 1 END, reset=CASE WHEN reset>? THEN reset ELSE excluded.reset END',(key,now+900,now,now))
+                for key,_,window in keys:
+                    db.execute('INSERT INTO recovery_limits VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET failures=CASE WHEN reset>? THEN failures+1 ELSE 1 END, reset=CASE WHEN reset>? THEN reset ELSE excluded.reset END',(key,now+window,now,now))
                 if found:
                     db.execute('UPDATE pin_accounts SET failures=MIN(failures+1,20) WHERE username=?',(username,))
-                error = HTTPException(401, 'Username or PIN not recognised, or PIN access is locked. Use your backup key if needed.')
+                error = HTTPException(401, 'Username or PIN not recognised. Try again.')
             elif self.unsaved_progress(row):
                 error = HTTPException(409, 'Save this Pal first before switching. Your progress is unchanged.')
             else:
                 account = db.execute('SELECT * FROM accounts WHERE owner=?',(found['owner'],)).fetchone()
                 db.execute('UPDATE pin_accounts SET failures=0 WHERE username=?',(username,))
-                db.execute('DELETE FROM recovery_limits WHERE key=?',(keys[0][0],))
+                for key,_,_ in keys[:2]:
+                    db.execute('DELETE FROM recovery_limits WHERE key=?',(key,))
                 db.execute('DELETE FROM sessions WHERE hash=?',(row['hash'],))
                 token = self.issue(db,found['owner'],account['subject'],account['email'])
         if error: raise error

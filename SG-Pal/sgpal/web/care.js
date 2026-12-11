@@ -19,19 +19,20 @@ function icon(button,type){const c=document.createElement('canvas');c.width=40;c
  c.setAttribute('aria-hidden','true');button.append(c)}
 function button(label,action,position,type){const b=document.createElement('button');b.type='button';b.className='room-object';b.setAttribute('aria-label',label);b.title=label;b.onclick=e=>{e.stopPropagation();action()};b.point=position;if(type)icon(b,type);objects.append(b);return b}
 let petButton,targets=[];
+function position(action){return hooks?.positions?.[action]||({feed:{x:40,y:172},play:{x:249,y:170},sleep:innerWidth>600?{x:210,y:164}:{x:174,y:195}})[action]}
 function rebuild(){objects.replaceChildren();targets=[];
  const installed=Object.entries(hooks.room||{}).map(([key,id])=>{const item=hooks.items.find(i=>i.id===id);return {item,point:hooks.roomPosition(key)}}).filter(v=>v.item?.interaction&&v.point);
  for(const [action,label,fallback] of [['feed','Feed your pal',{x:40,y:172}],['play','Play with your pal',{x:249,y:170}],['sleep','Sleep or wake your pal',innerWidth>600?{x:210,y:164}:{x:174,y:195}]]){
-  const placed=installed.find(v=>v.item.interaction===action),point=placed?{x:placed.point.x+12,y:placed.point.y+20}:fallback;
-  const b=button(label,()=>approach(action,point),point,placed?null:action);b.classList.add('care-object');if(placed)b.classList.add('placed-object');if(action==='sleep')b.classList.add('bed-object');const caption=document.createElement('span');caption.className='object-label';caption.textContent=({feed:'Food',play:'Play',sleep:'Bed'})[action];b.append(caption);targets.push(b);
+  const placed=installed.find(v=>v.item.interaction===action),point=placed?{x:placed.point.x+12,y:placed.point.y+20}:hooks.preview?.action===action?{x:hooks.preview.x,y:hooks.preview.y}:position(action);
+  const b=button(label,()=>approach(action,point),point,placed?null:action);b.classList.add('care-object');b.classList.toggle('care-moving',hooks.preview?.action===action);if(placed)b.classList.add('placed-object');if(action==='sleep')b.classList.add('bed-object');const caption=document.createElement('span');caption.className='object-label';caption.textContent=({feed:'Food',play:'Play',sleep:'Bed'})[action];b.append(caption);targets.push(b);
  }
  for(const mess of care.messes){const b=button('Clean up',()=>act('clean',mess.id),{x:mess.x,y:mess.y},'clean');targets.push(b)}
  petButton=button(care.sleeping?'Wake your pal':'Pet your pal',()=>act(care.sleeping?'sleep':'pet'),{x:x+size/2,y:y+size/2});petButton.classList.add('pet-target');
- positionObjects();
+ petButton.hidden=!!hooks.editing;positionObjects();
 }
 function pointOnScreen(point){const c=document.getElementById('room-art'),r=c.getBoundingClientRect(),ratio=r.width/c.width,scale=Number(c.dataset.worldScale)*ratio;return {x:r.left+(Number(c.dataset.worldX)+point.x*Number(c.dataset.worldScale))*ratio,y:r.top+(Number(c.dataset.worldY)+point.y*Number(c.dataset.worldScale))*ratio,scale}}
-function positionObjects(){if(!active||!petButton)return;petButton.point={x:x+size/2,y:y+size/2};for(const b of [...targets,petButton]){const p=pointOnScreen(b.point);b.style.left=p.x+'px';b.style.top=p.y+'px';if(b===petButton){b.style.width=size*p.scale+'px';b.style.height=size*p.scale+'px'}}}
-function update(){ui.querySelector('#pal-love').value=care.affection;ui.querySelector('#pal-full').value=care.fullness;ui.querySelector('#pal-energy').value=care.energy;for(const b of objects.children)b.disabled=busy||!loaded;}
+function positionObjects(){if((!active&&!hooks?.editing)||!petButton)return;petButton.point={x:x+size/2,y:y+size/2};for(const b of [...targets,petButton]){const p=pointOnScreen(b.point);b.style.left=p.x+'px';b.style.top=p.y+'px';if(b===petButton){b.style.width=size*p.scale+'px';b.style.height=size*p.scale+'px'}}}
+function update(){ui.querySelector('#pal-love').value=care.affection;ui.querySelector('#pal-full').value=care.fullness;ui.querySelector('#pal-energy').value=care.energy;for(const b of objects.children)b.disabled=busy||!loaded||hooks.editing;}
 function bounds(){const c=document.getElementById('room-art');if(!hooks?.compact&&c.dataset.expanded==='true'){const r=c.getBoundingClientRect(),ratio=r.width/c.width,scale=Number(c.dataset.worldScale)*ratio,origin=r.top+Number(c.dataset.worldY)*ratio;return {bottom:Math.max(120,Math.min(290,(document.getElementById('game-nav').getBoundingClientRect().top-origin)/scale-size-20))}}return {bottom:120}}
 function floorPoint(px,py){const yy=Math.max(96,Math.min(bounds().bottom,py)),depth=Math.min(33,yy-96);return {x:Math.max(86-depth*1.8,Math.min(190+depth*1.5,px)),y:yy}}
 function walk(px,py){if(busy||!loaded)return;if(care.sleeping){feedback('Tap the bed to wake');return}arrival=null;reaction=0;const p=floorPoint(px-size/2,py-size*.85);tx=p.x;ty=p.y;mode='walk';next=performance.now()+Math.hypot(tx-x,ty-y)/30*1000+4500}
@@ -45,10 +46,10 @@ function tap(px,py){if(!active)return;const m=care.messes.find(v=>Math.abs(px-v.
 document.querySelector('.room-stage').addEventListener('click',e=>{if(!active)return;const c=document.getElementById('room-art'),r=c.getBoundingClientRect(),ratio=c.width/r.width,scale=Number(c.dataset.worldScale);tap(((e.clientX-r.left)*ratio-Number(c.dataset.worldX))/scale,((e.clientY-r.top)*ratio-Number(c.dataset.worldY))/scale)});
 function pixel(ctx,pattern,px,py,color,scale=2){ctx.fillStyle=color;pattern.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')ctx.fillRect(Math.round(px+i*scale),Math.round(py+j*scale),scale,scale)}))}
 let layout='';
-window.SGPalCare={sync(options){const nextSize=!options.compact&&innerWidth>600?54:72;if(nextSize!==size){const delta=size-nextSize;x+=delta/2;tx+=delta/2;y+=delta*.9;ty+=delta*.9;size=nextSize}hooks=options;active=options.active;ui.hidden=objects.hidden=edit.hidden=!active||options.compact;if(!active)message.hidden=true;
- const key=JSON.stringify([options.room,innerWidth>600]);
+window.SGPalCare={sync(options){const nextSize=!options.compact&&innerWidth>600?54:72;if(nextSize!==size){const delta=size-nextSize;x+=delta/2;tx+=delta/2;y+=delta*.9;ty+=delta*.9;size=nextSize}hooks=options;active=options.active;ui.hidden=edit.hidden=!active||options.compact;objects.hidden=(!active&&!options.editing)||options.compact;if(!active)message.hidden=true;
+ const key=JSON.stringify([options.room,options.positions,options.preview,options.editing,innerWidth>600]);
  if(owner!==options.owner){owner=options.owner;loaded=false;pending=null;care=defaults();x=tx=147;y=ty=112;arrival=null;layout='';const identity=owner;options.api('care').then(v=>{if(owner===identity){care=v;loaded=true;rebuild();update()}}).catch(()=>{if(owner===identity){loaded=true;feedback('Care unavailable — try again');update()}})}
- if(layout!==key||!petButton){layout=key;rebuild()}update();if(active&&loaded){try{if(!localStorage.getItem('sgpal-room-hint-v2')){feedback('Tap your pal ♡ · Bowl feeds · Ball plays');localStorage.setItem('sgpal-room-hint-v2','1')}}catch(_){}}},tap,act,
+ if(layout!==key||!petButton){layout=key;rebuild()}update();if(active&&loaded){try{if(!localStorage.getItem('sgpal-room-hint-v2')){feedback('Tap your pal ♡ · Bowl feeds · Ball plays');localStorage.setItem('sgpal-room-hint-v2','1')}}catch(_){}}},tap,act,position,
  draw(ctx,drawSprite){if(!active){drawSprite(147,96,size);return}const now=performance.now(),moving=Math.hypot(tx-x,ty-y)>1;
  const animation=care.sleeping?'sleep':now<reaction?mode:moving?'walk':mode==='window'?'window':'idle';if(moving)facingLeft=tx<x;
  ctx.fillStyle='#493f6230';ctx.fillRect(x+12,y+size*.9,size-20,4);drawSprite(Math.round(x),Math.round(y),size,{state:animation,time:now,left:facingLeft,reduced:reduced.matches});

@@ -83,14 +83,13 @@ Focused validation: `python -m pytest tests/test_friends.py tests/test_accounts.
 
 Players can set a case-insensitive 3–12 character username (letters, digits,
 underscores) and a four-digit PIN in Save & recover. PINs are stored with a unique
-16-byte salt and scrypt (N=16384, r=8, p=1), never as plaintext. The setup flow also
-offers a backup recovery key. Existing recovery codes continue to work.
+16-byte salt and scrypt (N=16384, r=8, p=1), never as plaintext. Setup ends after saving the username and PIN; no backup-key step is required. Existing recovery codes continue to work.
 
 PIN recovery has persistent limits: five failed attempts per username and twenty
-per source IP in fifteen minutes. After twenty failed guesses on an account,
-PIN access stays locked until an existing authenticated session or backup-key
-session resets it. A successful PIN login resets the account failure count.
-This intentionally limits the guess budget for the small PIN space. The shared
+per source IP in fifteen minutes. A separate twenty-attempt daily username limit prevents bypassing the short
+cooldown. Access resumes when the daily window ends; a signed-in player can also
+reset their PIN in settings. A successful PIN login resets the account failure count.
+These persistent limits constrain guesses against the small PIN space. The shared
 proxy IP may cause several players to share the IP limit; client-supplied forwarded
 headers are not trusted. Username/PIN changes preserve the player store and backup
 key. Recovery rotates the browser session and refuses to overwrite unsaved guest

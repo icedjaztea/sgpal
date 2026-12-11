@@ -73,7 +73,7 @@ better angle. Do not make a specific identification merely to give a rewarding a
 look_closer: one safe, concrete thing the user could notice next, not a verified quest.
 subject_key: stable lowercase English hyphenated name for the subject (e.g. rain-tree,
 covered-drain, public-bus), no photo-specific adjectives. Title: a short friendly name.
-Write plain English, about 120 words total, without markdown or promotional language.'''
+Write very short plain English, at most 60 words across all fields. Summary: one sentence, at most 24 words. Singapore context: one sentence, at most 18 words, no repeated description. Observation: at most 8 words. Look closer: at most 6 words. Uncertainty: empty unless needed, at most 12 words. No markdown or promotional language.'''
     return request_recognition({
         'model': CONFIG['model'], 'store': False, 'max_output_tokens': 1800,
         'instructions': instructions,

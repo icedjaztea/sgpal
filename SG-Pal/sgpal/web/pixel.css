@@ -140,3 +140,9 @@ input::placeholder,textarea::placeholder{font-family:PalPixel,monospace!importan
  #browser-shell .room-object.bed-object{width:123.5px;height:104px}
  .room-object.bed-object canvas.care-prop{width:104px;height:104px}
 }
+
+#browser-shell .room-object.care-moving{outline:3px dashed #b67989;outline-offset:5px}
+.scan-summary{margin:0;line-height:1.6;font-size:13px}
+
+.scan-coin-inline{font-size:11px;margin:0;color:#536b4d}
+#browser-shell[data-screen="live-candidate"] #panel-media img,#browser-shell[data-screen="live-uncertain"] #panel-media img{max-height:160px}

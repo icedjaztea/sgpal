@@ -92,3 +92,23 @@ def test_rename_preserves_pal_and_progress(game):
     assert after['name']=='Pebble' and after['species']==before['species']
     assert after['inventory']==before['inventory'] and after['coins']==before['coins']
     assert client.post('/api/name',json={'name':'   '},headers={'If-Match':after['revision']}).status_code==422
+
+
+def test_care_objects_move_persist_and_preserve_progress(game):
+    client, _ = game
+    before = client.get('/api/state').json()
+    needs = action(client, 'tick').json()
+    for action_name, x, y in [('feed', 70, 180), ('sleep', 180, 200), ('play', 260, 170)]:
+        body = {'action': action_name, 'x': x, 'y': y}
+        result = client.post('/api/care/place', json=body)
+        assert result.status_code == 200, result.text
+        assert result.json()['care_positions'][action_name] == {'x': x, 'y': y}
+        assert client.post('/api/care/place', json=body).json()['care_positions'] == result.json()['care_positions']
+    after = client.get('/api/state').json()
+    assert len(after['care_positions']) == 3
+    for field in ('coins','xp','inventory','room','name','species'):
+        assert after[field] == before[field]
+    assert client.get('/api/care').json() == needs
+    for body in [{'action':'pet','x':60,'y':180},{'action':'feed','x':True,'y':180},{'action':'feed','x':60,'y':900},{'action':'feed','x':60,'y':180,'owner':'other'}]:
+        assert client.post('/api/care/place', json=body).status_code == 422
+    assert client.post('/api/care/place', json={'action':'feed','x':60,'y':180},headers={'X-SGPal-CSRF':'bad'}).status_code == 403

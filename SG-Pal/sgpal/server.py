@@ -50,7 +50,14 @@ class Profile(BaseModel):
         return value.strip()
 
 
+class CarePosition(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    x: int = Field(ge=16, le=292)
+    y: int = Field(ge=110, le=220)
+
+
 class SavedProfile(Profile):
+    care_positions: dict[Literal['feed', 'play', 'sleep'], CarePosition] = Field(default_factory=dict)
     version: Literal[1] = 1
     adopted: bool = False
     sound: bool = False
@@ -426,6 +433,21 @@ def photo(photo_id: UUID):
 class CareBody(OperationBody):
     action: Literal['pet', 'feed', 'clean', 'tick', 'play', 'sleep']
     mess_id: UUID | None = None
+
+
+class CarePlacement(CarePosition):
+    action: Literal['feed', 'play', 'sleep']
+
+
+@app.post('/api/care/place')
+def place_care(body: CarePlacement):
+    with LOCK:
+        profile = read_profile()
+        if not profile.adopted:
+            raise HTTPException(409, 'Adopt your Pal first.')
+        positions = {**profile.care_positions, body.action: CarePosition(x=body.x, y=body.y)}
+        save_profile(profile.model_copy(update={'care_positions': positions}))
+        return read_state()
 
 
 @app.get('/api/care')

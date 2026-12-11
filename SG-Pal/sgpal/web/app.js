@@ -159,7 +159,7 @@ function dexEntries(){
  return [...known,...local].sort((a,b)=>(entryRecord(b)?.time||0)-(entryRecord(a)?.time||0));
 }
 function entryRecord(item){return item?.record||saved.log?.[item?.id]}
-function discoveryText(card){return [card.observation,card.summary,card.singapore_context,'Look closer: '+card.look_closer,card.uncertainty,'AI explanation. Identification: '+card.confidence+'.'].filter(Boolean).join(' ')}
+function discoveryText(card){return [card.summary,card.singapore_context,card.uncertainty].filter(Boolean).join(' ')}
 function openEntry(item){selectedEntry=item;detailPage=0;nav(saved.discoveries.includes(item.id)||item.id.startsWith('local:')?'live-story':'08locked')}
 function pagedRows(title,entries,page,setPage,backTo){
  const pages=Math.max(1,Math.ceil(entries.length/4));page%=pages;base(title,(page+1)+'/'+pages);
@@ -358,11 +358,13 @@ liveView('11confirm',()=>{
  lines([selectedDecor.title.toUpperCase(),'PRICE: '+selectedDecor.price+' COINS','YOUR COINS: '+saved.coins],16,95);
  rail([saved.coins>=selectedDecor.price?['Confirm',purchaseDecor]:['Quests',()=>nav('09')],['Preview',()=>nav('live-shop-preview')],['Back',()=>nav('11')]]);
 });
+const careItems=[{id:'care:feed',title:'Food bowl',art:'bowl',careAction:'feed',slots:[]},{id:'care:sleep',title:'Bed',art:'bed',careAction:'sleep',slots:[]},{id:'care:play',title:'Ball',art:'ball',careAction:'play',slots:[]}];
+function selectCare(item){const installed=shopItems.find(i=>i.interaction===item.careAction&&Object.values(saved.room).includes(i.id));selectedDecor=installed||item;nav('live-placement')}
 function inventoryView(title){
  base(title);
- const items=shopItems.filter(i=>saved.inventory.includes(i.id));
+ const items=[...careItems,...shopItems.filter(i=>saved.inventory.includes(i.id))];
  if(!items.length){lines(['NO DECORATIONS YET.','VISIT THE KOPI SHOP.'],16,65);rail([['Shop',()=>nav('11')],['Back',()=>nav('04menu')]]);return}
- pagedRows(title,items.map(item=>[(Object.values(saved.room).includes(item.id)?'PLACED: ':'')+item.title,()=>{selectedDecor=item;slotIndex=0;nav('live-placement')}]),inventoryPage,p=>inventoryPage=p,'11');
+ pagedRows(title,items.map(item=>[(Object.values(saved.room).includes(item.id)?'PLACED: ':'')+item.title,()=>{if(item.careAction){selectCare(item);return}selectedDecor=item;slotIndex=0;nav('live-placement')}]),inventoryPage,p=>inventoryPage=p,'11');
 }
 liveView('12',()=>inventoryView('YOUR INVENTORY'));
 liveView('13',()=>inventoryView('CHOOSE DECORATION'));
@@ -371,23 +373,24 @@ function roomPosition(key){
  return roomSlots.find(s=>s.id===key);
 }
 function startDecorPosition(){
+ if(selectedDecor?.careAction){decorPosition={...window.SGPalCare.position(selectedDecor.careAction)};return}
  const key=Object.keys(saved.room).find(k=>saved.room[k]===selectedDecor?.id);
  const point=roomPosition(key)||roomSlots.find(s=>selectedDecor?.slots.includes(s.id))||{x:140,y:110};
  decorPosition={x:point.x,y:point.y};
 }
 function moveDecor(dx,dy){
  if(gameBusy||!decorPosition)return;
- decorPosition={x:Math.max(0,Math.min(292,decorPosition.x+dx*4)),y:Math.max(24,Math.min(160,decorPosition.y+dy*4))};render();
+ const care=!!selectedDecor?.careAction;decorPosition={x:Math.max(care?16:0,Math.min(292,decorPosition.x+dx*4)),y:Math.max(care?110:24,Math.min(care?220:160,decorPosition.y+dy*4))};render();
 }
 function confirmDecor(){if(current==='live-shop-preview')nav('11confirm');else placeDecor()}
 function previewArrangement(){
- if(!selectedDecor||!decorPosition)return saved.room;
+ if(!selectedDecor||!decorPosition||selectedDecor.careAction)return saved.room;
  const arrangement={...saved.room};for(const id of Object.keys(arrangement))if(arrangement[id]===selectedDecor.id)delete arrangement[id];
  arrangement['position:'+decorPosition.x+':'+decorPosition.y+':'+selectedDecor.id]=selectedDecor.id;return arrangement;
 }
 function drawPlacement(){
  if(!selectedDecor||!decorPosition){nav('12');return}
- base('MOVE YOUR DECORATION');room(false,previewArrangement());ctx.strokeStyle=C.terra;ctx.lineWidth=1;ctx.strokeRect(decorPosition.x-2,decorPosition.y-2,27,36);
+ base('MOVE YOUR DECORATION');room(false,previewArrangement());ctx.strokeStyle=C.terra;ctx.lineWidth=1;!selectedDecor.careAction&&ctx.strokeRect(decorPosition.x-2,decorPosition.y-2,27,36);
  rail([['Left',()=>moveDecor(-1,0)],['Up',()=>moveDecor(0,-1)],['Confirm',confirmDecor],['Down',()=>moveDecor(0,1)],['Right',()=>moveDecor(1,0)],['Back',()=>nav(current==='live-shop-preview'?'11confirm':'12')]]);
 }
 register('live-placement','Move your decoration',2,drawPlacement,{});
@@ -399,6 +402,7 @@ async function purchaseDecor(){
 }
 async function placeDecor(){
  if(gallery||gameBusy||!selectedDecor)return;
+ if(selectedDecor.careAction){gameBusy=true;render();try{saved=await api('care/place',{action:selectedDecor.careAction,...decorPosition});nav('04');window.SGPalBrowser.toast('Placed')}catch(e){window.SGPalBrowser.toast('Not saved. '+e.message)}finally{gameBusy=false;render()}return}
  activeRequest={path:'room/place',body:{operation_id:newId(),item_id:selectedDecor.id,x:decorPosition.x,y:decorPosition.y}};await runGameRequest();
 }
 register('live-commerce-result','Decoration saved result',2,()=>{
@@ -429,7 +433,7 @@ function paintCareRoom(){
  try{ctx=target.getContext('2d');ctx.imageSmoothingEnabled=false;browserRoomSurface(target);roomContents(true,saved.room);ctx.restore()}finally{ctx=old}
 }
 function render(){if(!ready)return;
- window.SGPalCare?.sync({active:!gallery&&!visiting&&saved.adopted&&current==='04'&&backend,compact,owner:saved.owner_id||'',api,paint:paintCareRoom,room:saved.room,items:shopItems,roomPosition,decorate:()=>nav('12')});browserLines=[];browserBody=null;hits=[];ctx.imageSmoothingEnabled=false;screens[current].draw();if(focus>=hits.length){focus=0;hits=[];screens[current].draw()}if(!compact&&!gallery&&browserBody){hits=hits.filter(h=>!['Read','Next'].includes(h.label));focus=Math.min(focus,Math.max(0,hits.length-1))}document.getElementById('mode').textContent=gallery?'DESIGN PREVIEW · sample data · no save changes':(backend?'PLAY · saved on this server':'PLAY · saved in this browser');document.getElementById('accessible').textContent=screens[current].title+'. '+hits.map((h,i)=>(i===focus?'Selected: ':'')+h.label).join('. ');if(!compact&&!gallery)renderBrowser();}
+ window.SGPalCare?.sync({positions:saved.care_positions||{},preview:current==='live-placement'&&selectedDecor?.careAction?{action:selectedDecor.careAction,...decorPosition}:null,editing:current==='live-placement'&&!!selectedDecor?.careAction,active:!gallery&&!visiting&&saved.adopted&&current==='04'&&backend,compact,owner:saved.owner_id||'',api,paint:paintCareRoom,room:saved.room,items:shopItems,roomPosition,decorate:()=>nav('12')});browserLines=[];browserBody=null;hits=[];ctx.imageSmoothingEnabled=false;screens[current].draw();if(focus>=hits.length){focus=0;hits=[];screens[current].draw()}if(!compact&&!gallery&&browserBody){hits=hits.filter(h=>!['Read','Next'].includes(h.label));focus=Math.min(focus,Math.max(0,hits.length-1))}document.getElementById('mode').textContent=gallery?'DESIGN PREVIEW · sample data · no save changes':(backend?'PLAY · saved on this server':'PLAY · saved in this browser');document.getElementById('accessible').textContent=screens[current].title+'. '+hits.map((h,i)=>(i===focus?'Selected: ':'')+h.label).join('. ');if(!compact&&!gallery)renderBrowser();}
 // Browser presentation consumes these same screen choices and state. It never
 // calculates rewards, writes saves, or implements a second gameplay flow.
 function renderBrowser(){
@@ -438,13 +442,13 @@ function renderBrowser(){
  try{ctx=target.getContext('2d');ctx.imageSmoothingEnabled=false;browserRoomSurface(target);
   let arrangement=saved.room;
   if(['live-placement','live-shop-preview'].includes(current)&&selectedDecor)arrangement=previewArrangement();
-  if(visiting){roomContents(false,visiting.room);sprite(visiting.species,147,112,56)}else roomContents(saved.adopted,arrangement);if(['live-placement','live-shop-preview'].includes(current)&&decorPosition){ctx.strokeStyle=C.terra;ctx.lineWidth=1;ctx.strokeRect(decorPosition.x-2,decorPosition.y-2,27,36)}ctx.restore();
+  if(visiting){roomContents(false,visiting.room);sprite(visiting.species,147,112,56)}else roomContents(saved.adopted,arrangement);if(['live-placement','live-shop-preview'].includes(current)&&decorPosition){ctx.strokeStyle=C.terra;ctx.lineWidth=1;!selectedDecor.careAction&&ctx.strokeRect(decorPosition.x-2,decorPosition.y-2,27,36)}ctx.restore();
  }finally{ctx=original}
- window.SGPalBrowser.render({screen:current,title:screens[current].title,lines:browserLines,body:browserBody,choices:hits.map(({label,disabled})=>({label,disabled})),focus,saved,visiting,candidate,name:names[candidate][nameIndex],shop:shopItems,shopDay,decorPosition,outing:todayOuting(),quests:catalogue,offers:shopItems.filter(i=>i.shop_day===shopDay),slots:roomSlots,slot:roomSlots.filter(s=>selectedDecor?.slots.includes(s.id))[slotIndex%Math.max(1,roomSlots.filter(s=>selectedDecor?.slots.includes(s.id)).length)],item:selectedDecor||shopItems[shopIndex%shopItems.length],shopItem:shopItems[shopIndex%shopItems.length],entry:selectedEntry,dex:dexEntries(),hint:discoveryHint,result:gameResult,photo:current==='live-photo'?storedPhoto:photo,stream,backend,busy:gameBusy||saving}, {
+ window.SGPalBrowser.render({screen:current,title:screens[current].title,lines:browserLines,body:browserBody,choices:hits.map(({label,disabled})=>({label,disabled})),focus,saved,visiting,candidate,name:names[candidate][nameIndex],careItems,shop:shopItems,shopDay,decorPosition,outing:todayOuting(),quests:catalogue,offers:shopItems.filter(i=>i.shop_day===shopDay),slots:roomSlots,slot:roomSlots.filter(s=>selectedDecor?.slots.includes(s.id))[slotIndex%Math.max(1,roomSlots.filter(s=>selectedDecor?.slots.includes(s.id)).length)],item:selectedDecor||shopItems[shopIndex%shopItems.length],shopItem:shopItems[shopIndex%shopItems.length],entry:selectedEntry,dex:dexEntries(),hint:discoveryHint,result:gameResult,photo:current==='live-photo'?storedPhoto:photo,stream,backend,busy:gameBusy||saving}, {
   activate(i){focus=i;press()},select(i){focus=i;render()},
   navigate(id){if(saving)return;visiting=null;if(gameBusy)requestView++;gallery=false;id==='05'?startScan():nav(id)},back,
   paintPreview(target){const source=document.getElementById('room-art');target.width=320;target.height=168;const paint=target.getContext('2d'),scale=Number(source.dataset.worldScale);paint.imageSmoothingEnabled=false;paint.drawImage(source,Number(source.dataset.worldX),Number(source.dataset.worldY)+24*scale,320*scale,168*scale,0,0,320,168)},
-  selectShopItem,moveDecor,confirmDecor,adopt,
+  selectShopItem,selectCare,moveDecor,confirmDecor,adopt,
   async rename(name){saved=await api('name',{name});render()},
   choosePal(species){candidate=species;nameIndex=0;nav('02confirm')},
   openQuest(item){selectedEntry=item;detailPage=0;nav('live-quest')},
